@@ -3,6 +3,26 @@
 Aplicação Next.js para apresentar e administrar projetos de dados. O conteúdo é
 persistido em SQLite por meio do Prisma.
 
+Planilhas XLSX, XLS, CSV e TSV enviadas em projetos da categoria Excel são
+interpretadas no servidor e exibidas diretamente no projeto, com abas, grade,
+referências de células, fórmulas e estilos disponíveis no arquivo.
+
+## Visualização de planilhas
+
+Administradores podem enviar planilhas na aba de conteúdo de um projeto Excel.
+O arquivo é lido no servidor e sua estrutura é armazenada para consulta direta
+na plataforma; visitantes não precisam baixar o arquivo para navegar pelas abas,
+selecionar células ou consultar fórmulas.
+
+- Formatos aceitos: XLSX, XLS, CSV e TSV, até 10 MB.
+- A grade mostra colunas identificadas por letras, linhas numeradas, células
+  mescladas e dimensões presentes no arquivo.
+- A barra `fx` apresenta a fórmula da célula selecionada e a grade mostra o
+  valor calculado que foi salvo pelo Excel.
+- Cores, fonte, alinhamento e bordas são preservados quando informados pelo
+  arquivo. Arquivos muito grandes exibem, por aba, até 1.000 linhas e 100
+  colunas, com aviso de truncamento.
+
 ## Estrutura
 
 - `src/app`: páginas e rotas HTTP do Next.js.
