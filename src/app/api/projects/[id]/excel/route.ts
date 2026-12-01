@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       externalUrl: externalUrl || null,
       downloadUrl: downloadUrl || null,
       sheetData: sheet ? JSON.stringify(sheet) : null,
-      rowCount: rowCount ?? (sheet?.rows?.length ?? 0),
+      rowCount: rowCount ?? (sheet?.sheets?.reduce((total: number, item: { rows?: unknown[] }) => total + (item.rows?.length ?? 0), 0) ?? sheet?.rows?.length ?? 0),
     },
   })
   await db.activity.create({

@@ -52,6 +52,39 @@ export interface SheetData {
   rows: string[][]
 }
 
+export interface SpreadsheetCellStyle {
+  backgroundColor?: string
+  color?: string
+  bold?: boolean
+  italic?: boolean
+  horizontal?: 'left' | 'center' | 'right'
+  vertical?: 'top' | 'center' | 'bottom'
+  wrapText?: boolean
+  border?: string
+}
+
+export interface SpreadsheetCell {
+  value: string
+  formula?: string
+  type?: string
+  style?: SpreadsheetCellStyle
+}
+
+export interface SpreadsheetSheet {
+  name: string
+  rows: SpreadsheetCell[][]
+  columnWidths: number[]
+  rowHeights: number[]
+  merges: { startRow: number; startColumn: number; endRow: number; endColumn: number }[]
+  truncated: boolean
+}
+
+export interface SpreadsheetWorkbook {
+  version: 1
+  sheets: SpreadsheetSheet[]
+  truncated: boolean
+}
+
 export interface ExcelFileView {
   id: string
   name: string
@@ -60,7 +93,7 @@ export interface ExcelFileView {
   externalUrl: string | null
   downloadUrl: string | null
   rowCount: number
-  sheet: SheetData | null
+  sheet: SpreadsheetWorkbook | SheetData | null
 }
 
 export interface ApiEndpointView {

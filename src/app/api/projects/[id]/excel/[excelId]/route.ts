@@ -18,7 +18,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
   }
   if (body.sheet !== undefined) {
     data.sheetData = body.sheet ? JSON.stringify(body.sheet) : null
-    data.rowCount = body.sheet?.rows?.length ?? 0
+    data.rowCount = body.sheet?.sheets?.reduce((total: number, item: { rows?: unknown[] }) => total + (item.rows?.length ?? 0), 0) ?? body.sheet?.rows?.length ?? 0
   }
   const file = await db.excelFile.update({ where: { id: excelId }, data })
   return NextResponse.json({ file })

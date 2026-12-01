@@ -125,7 +125,7 @@ export const api = {
     const res = await fetch('/api/upload', { method: 'POST', body: form })
     const data = await res.json()
     if (!res.ok) throw new Error((data as { error?: string }).error || 'Erro no upload')
-    return data as { file: { name: string; fileName: string; description: string | null; sheet: unknown; rowCount: number; size: number } }
+    return data as { file: { name: string; fileName: string; workbook: unknown; rowCount: number; size: number } }
   },
 
   // API proxy (try-it-out)

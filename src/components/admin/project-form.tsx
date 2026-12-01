@@ -620,7 +620,7 @@ function ExcelEditor({ projectId, files, onChange }: { projectId: string; files:
     setUploading(true)
     try {
       const res = await api.upload(file, projectId, file.name.replace(/\.[^.]+$/, ''))
-      await api.excel.create(projectId, { name: res.file.name, fileName: res.file.fileName, sheet: res.file.sheet, rowCount: res.file.rowCount })
+      await api.excel.create(projectId, { name: res.file.name, fileName: res.file.fileName, sheet: res.file.workbook, rowCount: res.file.rowCount })
       const r = await fetch(`/api/projects/${projectId}`).then((x) => x.json())
       onChange(r.project.excelFiles)
       toast({ title: 'Planilha adicionada' })

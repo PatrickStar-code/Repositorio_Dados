@@ -24,7 +24,7 @@ export function ExcelRenderer({ project, canEdit }: { project: ProjectDetail; ca
       const created = await api.excel.create(project.id, {
         name: res.file.name,
         fileName: res.file.fileName,
-        sheet: res.file.sheet,
+        sheet: res.file.workbook,
         rowCount: res.file.rowCount,
       })
       // refetch the file with id — create returns minimal, so re-fetch project excel files

@@ -38,7 +38,7 @@ export type SafeProject = Omit<Project, 'coverImage'> & {
 }
 
 export type ExcelFileWithSheet = ExcelFile & {
-  sheet: { columns: string[]; rows: string[][] } | null
+  sheet: { version: 1; sheets: unknown[]; truncated: boolean } | { columns: string[]; rows: string[][] } | null
 }
 
 export type PowerBiConfigSafe = Omit<PowerBiConfig, 'accessToken'> & {
@@ -70,7 +70,7 @@ export function serializeProject(p: ProjectWithRelations, includeSensitive = fal
     studyMaterials: p.studyMaterials,
     excelFiles: p.excelFiles.map((f) => ({
       ...f,
-      sheet: safeParse(f.sheetData, null as { columns: string[]; rows: string[][] } | null),
+      sheet: safeParse(f.sheetData, null as ExcelFileWithSheet['sheet']),
     })),
     // Authenticated embeds may need a token in the browser. Never disclose an
     // authenticated embed or its token to anonymous visitors.
