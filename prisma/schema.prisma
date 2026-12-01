@@ -1,0 +1,176 @@
+// Prisma schema for Data Projects Portfolio Platform
+// Using SQLite (per project stack policy). JSON-like data is stored as String and parsed in app code.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  icon        String?
+  description String?
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  projects    Project[]
+}
+
+model Project {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  summary         String
+  description     String
+  problem         String?
+  objective       String?
+  methodology     String?
+  results         String?
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id])
+  coverImage      String?
+  status          String   @default("in_progress") // in_progress | completed | paused | planned
+  complexity      String   @default("medium") // low | medium | high | expert
+  isPublic        Boolean  @default(true)
+  isFeatured      Boolean  @default(false)
+  isConfidential  Boolean  @default(false)
+  githubUrl       String?
+  demoUrl         String?
+  externalUrl     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  technologies    ProjectTechnology[]
+  tags            ProjectTag[]
+  activities      Activity[]
+  apiEndpoints    ApiEndpoint[]
+  studyMaterials  StudyMaterial[]
+  excelFiles      ExcelFile[]
+  powerbiConfig   PowerBiConfig?
+  projectFiles    ProjectFile[]
+}
+
+model Technology {
+  id       String               @id @default(cuid())
+  name     String               @unique
+  slug     String               @unique
+  color    String?
+  projects ProjectTechnology[]
+}
+
+model Tag {
+  id       String        @id @default(cuid())
+  name     String        @unique
+  slug     String        @unique
+  projects ProjectTag[]
+}
+
+model ProjectTechnology {
+  projectId    String
+  technologyId String
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  technology   Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, technologyId])
+}
+
+model ProjectTag {
+  projectId String
+  tagId     String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type      String // created | updated | status_changed | featured | published | unpublished
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model ApiEndpoint {
+  id              String   @id @default(cuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  method          String // GET | POST | PUT | PATCH | DELETE
+  path            String
+  title           String
+  description     String?
+  parameters      String? // JSON array
+  headers         String? // JSON array
+  bodyExample     String?
+  responseExample String?
+  order           Int      @default(0)
+  createdAt       DateTime @default(now())
+}
+
+model StudyMaterial {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  type      String // note | exercise | reference | file
+  content   String?
+  url       String?
+  fileName  String?
+  filePath  String?
+  status    String   @default("completed") // completed | in_progress | planned
+  createdAt DateTime @default(now())
+}
+
+model ExcelFile {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  fileName    String?
+  filePath    String?
+  externalUrl String?
+  downloadUrl String?
+  description String?
+  sheetData   String? // JSON: { columns: string[], rows: string[][] }
+  rowCount    Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model PowerBiConfig {
+  id          String   @id @default(cuid())
+  projectId   String   @unique
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  embedUrl    String
+  reportId    String?
+  accessToken String?
+  accessType  String   @default("public") // public | authenticated
+  description String?
+  kpis        String? // JSON array of { label, value, description }
+  createdAt   DateTime @default(now())
+}
+
+model ProjectFile {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  fileName    String?
+  filePath    String?
+  downloadUrl String?
+  fileType    String // notebook | script | data | document | image
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}

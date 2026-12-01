@@ -1,0 +1,21 @@
+# Dependencies and framework output
+node_modules/
+.next/
+out/
+
+# Environment and local data
+.env
+.env.*
+!.env.example
+db/*.db
+!db/.gitkeep
+
+# Runtime logs
+*.log
+
+# Generated analysis artifacts (regenerate instead of versioning)
+graphify-out/
+
+# Local tooling
+.DS_Store
+coverage/
