@@ -19,3 +19,6 @@ graphify-out/
 # Local tooling
 .DS_Store
 coverage/
+
+# Build artifacts
+*.tsbuildinfo
