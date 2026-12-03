@@ -56,14 +56,20 @@ export default function RootLayout({
         {/* Ocean background elements */}
         <div className="bg-rays" aria-hidden="true" />
         <div className="bg-caustics" aria-hidden="true" />
-        <svg className="bg-weed" width="260" height="100" viewBox="0 0 260 100" fill="none" aria-hidden="true">
-          <path d="M24 100 C 20 66, 34 54, 26 20" stroke="#0B4A66" strokeWidth="8" strokeLinecap="round" />
-          <path d="M70 100 C 78 62, 60 50, 72 10" stroke="#0D5678" strokeWidth="8" strokeLinecap="round" />
-          <path d="M126 100 C 120 68, 134 58, 126 28" stroke="#0A4058" strokeWidth="8" strokeLinecap="round" />
-          <path d="M230 100 C 236 64, 220 54, 230 16" stroke="#0D5678" strokeWidth="8" strokeLinecap="round" />
-          <circle cx="176" cy="88" r="7" fill="#0F5E80" />
-          <circle cx="192" cy="94" r="5" fill="#0B4A66" />
-        </svg>
+
+        {/* Rising bubbles - global */}
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+          <div className="bg-bubble w-6 h-6 left-[5%] bottom-0" style={{ animationDuration: '12s', animationDelay: '0s' }} />
+          <div className="bg-bubble w-4 h-4 left-[15%] bottom-0" style={{ animationDuration: '15s', animationDelay: '2s' }} />
+          <div className="bg-bubble w-5 h-5 left-[25%] bottom-0" style={{ animationDuration: '10s', animationDelay: '4s' }} />
+          <div className="bg-bubble w-3 h-3 left-[35%] bottom-0" style={{ animationDuration: '14s', animationDelay: '1s' }} />
+          <div className="bg-bubble w-7 h-7 left-[45%] bottom-0" style={{ animationDuration: '11s', animationDelay: '3s' }} />
+          <div className="bg-bubble w-4 h-4 left-[55%] bottom-0" style={{ animationDuration: '13s', animationDelay: '5s' }} />
+          <div className="bg-bubble w-5 h-5 left-[65%] bottom-0" style={{ animationDuration: '9s', animationDelay: '2s' }} />
+          <div className="bg-bubble w-3 h-3 left-[75%] bottom-0" style={{ animationDuration: '16s', animationDelay: '6s' }} />
+          <div className="bg-bubble w-6 h-6 left-[85%] bottom-0" style={{ animationDuration: '12s', animationDelay: '1s' }} />
+          <div className="bg-bubble w-4 h-4 left-[95%] bottom-0" style={{ animationDuration: '14s', animationDelay: '3s' }} />
+        </div>
 
         <ThemeProvider
           attribute="class"
