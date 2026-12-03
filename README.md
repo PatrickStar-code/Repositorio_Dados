@@ -3,6 +3,10 @@
 Aplicação Next.js para apresentar e administrar projetos de dados. O conteúdo é
 persistido em SQLite por meio do Prisma.
 
+**Tema: Aquário Abissal** — interface imersiva com paleta oceânica profunda,
+glass morphism, elementos animados (bolhas, cáusticas, raios de luz) e mascote
+estrela-do-mar em pixel art.
+
 Planilhas XLSX, XLS, CSV e TSV enviadas em projetos da categoria Excel são
 interpretadas no servidor e exibidas diretamente no projeto, com abas, grade,
 referências de células, fórmulas e estilos disponíveis no arquivo.
@@ -32,6 +36,7 @@ selecionar células ou consultar fórmulas.
 - `scripts`: dados iniciais.
 - `tests`: testes da infraestrutura de build.
 - `docs/audits`: auditorias e decisões técnicas.
+- `sketches/`: protótipos de design (HTML autossuficientes) — referência visual.
 
 Os arquivos de saída do Graphify em `graphify-out/` são artefatos locais e podem
 ser regenerados; não devem fazer parte do controle de versão.

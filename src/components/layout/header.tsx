@@ -13,6 +13,7 @@ import {
   Moon,
   Sun,
   ChevronRight,
+  ExternalLink,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import type { Category } from '@/lib/types'
@@ -29,7 +30,7 @@ function BreadcrumbTitle() {
   const { view } = useNav()
   const categories = useCategories()
 
-  if (view.name === 'dashboard') return 'Dashboard'
+  if (view.name === 'dashboard') return 'Painel'
   if (view.name === 'projects') {
     if ('category' in view && view.category) {
       const c = categories.find((x) => x.slug === view.category)
@@ -37,10 +38,10 @@ function BreadcrumbTitle() {
     }
     return 'Projetos'
   }
-  if (view.name === 'project') return 'Detalhes do projeto'
-  if (view.name === 'admin') return 'Área Administrativa'
-  if (view.name === 'admin-login') return 'Acesso restrito'
-  return 'DataHub'
+  if (view.name === 'project') return 'Detalhes'
+  if (view.name === 'admin') return 'Admin'
+  if (view.name === 'admin-login') return 'Acesso'
+  return 'PatrickData'
 }
 
 export function Header() {
@@ -51,7 +52,6 @@ export function Header() {
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true)
   }, [])
 
@@ -65,7 +65,7 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md md:px-6">
+    <header className="top sticky top-0 z-40 flex items-center gap-4 px-4 md:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -76,30 +76,27 @@ export function Header() {
         <Menu className="h-5 w-5" />
       </Button>
 
-      <div className="flex min-w-0 items-center gap-1.5">
-        <span className="hidden text-sm text-muted-foreground sm:inline">DataHub</span>
-        <ChevronRight className="hidden h-3.5 w-3.5 text-muted-foreground/40 sm:inline" />
-        <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">
-          <BreadcrumbTitle />
-        </h1>
+      <div className="crumb flex items-center gap-2 text-sm">
+        <span className="text-muted-foreground">PatrickData</span>
+        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40" />
+        <span className="font-semibold text-foreground"><BreadcrumbTitle /></span>
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <form onSubmit={onSearch} className="hidden md:block">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar projetos..."
-              className="h-9 w-44 pl-8 text-sm lg:w-60"
-            />
-          </div>
+        <form onSubmit={onSearch} className="search hidden md:flex">
+          <Search className="pointer-events-none text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Sondar projetos, tags, tecnologias..."
+            className="h-9 bg-transparent border-0 outline-0 text-sm min-w-[230px]"
+          />
         </form>
 
         <Button
           variant="ghost"
           size="icon"
+          className="icon-btn"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           aria-label="Alternar tema"
         >
@@ -107,19 +104,7 @@ export function Header() {
         </Button>
 
         {authed ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={async () => {
-              await api.logout()
-              setAuthed(false)
-              go({ name: 'dashboard' })
-            }}
-            className="gap-2 text-muted-foreground"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">Sair</span>
-          </Button>
+          <span className="chip-user" onClick={() => {}}>● admin</span>
         ) : (
           <Button
             variant="outline"

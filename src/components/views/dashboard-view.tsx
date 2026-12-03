@@ -2,12 +2,11 @@
 
 import { useFetch } from '@/components/shared/states'
 import { api } from '@/lib/api-client'
-import type { DashboardData } from '@/lib/types'
+import type { DashboardData, Technology } from '@/lib/types'
 import { useNav } from '@/store/nav'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { ProjectCardItem } from '@/components/shared/project-card'
 import { ChartTooltip } from '@/components/shared/chart-tooltip'
 import { relativeTime, STATUS_META } from '@/lib/constants'
 import { CategoryIcon } from '@/components/shared/category-icon'
@@ -19,10 +18,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
 } from 'recharts'
 import {
   FolderKanban,
@@ -33,12 +28,120 @@ import {
   ArrowRight,
   Activity as ActivityIcon,
 } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { ProjectCardItem } from '@/components/shared/project-card'
 
 const STATUS_COLORS: Record<string, string> = {
   completed: '#34d399',
   in_progress: '#38bdf8',
   paused: '#fbbf24',
   planned: '#a78bfa',
+}
+
+function StarfishMascot({ scale = 7, className = '' }: { scale?: number; className?: string }) {
+  const [html, setHtml] = useState('')
+
+  useEffect(() => {
+    const STAR = [
+      '......c......',
+      '......c......',
+      '.....ccc.....',
+      'c....ccc....c',
+      'cc..ccccc..cc',
+      'ccccccccccccc',
+      'ccccccccccccc',
+      '.ccwkccwkccc.',
+      '.ccccccccccc.',
+      '..ccccccccc..',
+      '..ccccccccc..',
+      '.ccc.....ccc.',
+      '.cc.......cc.',
+    ]
+    const PAL = { c: '#FF7F50', d: '#B23A16', w: '#FFFFFF', k: '#0B1E2E' }
+    const s = scale
+    const box: string[] = []
+    STAR.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        const col = PAL[ch as keyof typeof PAL]
+        if (!col) return
+        box.push(`${(x + 1) * s}px ${(y + 1) * s}px 0 0 ${col}`)
+      })
+    })
+    const d = document.createElement('i')
+    d.style.boxShadow = box.join(',')
+    const w = Math.max(...STAR.map(r => r.length))
+    const h = STAR.length
+    const wrap = document.createElement('span')
+    wrap.className = `sprite ${className}`
+    wrap.style.width = `${w * s}px`
+    wrap.style.height = `${h * s}px`
+    d.style.width = `${s}px`
+    d.style.height = `${s}px`
+    d.style.left = `${-s}px`
+    d.style.top = `${-s}px`
+    wrap.appendChild(d)
+    setHtml(wrap.outerHTML)
+  }, [scale, className])
+
+  return <span dangerouslySetInnerHTML={{ __html: html }} />
+}
+
+function TerminalLog() {
+  const [lines] = useState<string[]>([
+    '<span class="prompt">$</span> ocean-shell --list=projetos',
+    '<span class="dim">pipeline-vendas-2025.bi  api-estoque  orcamento.xlsx  rh-headcount.bi ...</span>',
+    '<span class="prompt">$</span> status --expedicao',
+    '<span class="ok">✔ 8 tesouros concluídos</span> · <span class="coral">4 em exploração</span> · <span class="dim">último mergulho há 3 dias</span>',
+  ])
+  const [currentLine, setCurrentLine] = useState(0)
+  const [charIndex, setCharIndex] = useState(0)
+
+  useEffect(() => {
+    if (currentLine >= lines.length) return
+    const line = lines[currentLine]
+    const interval = setInterval(() => {
+      setCharIndex(prev => prev + 6)
+    }, 16)
+    if (charIndex >= line.length) {
+      clearInterval(interval)
+      setTimeout(() => {
+        setCurrentLine(prev => prev + 1)
+        setCharIndex(0)
+      }, 280)
+    }
+    return () => clearInterval(interval)
+  }, [charIndex, currentLine, lines])
+
+  return (
+    <div className="term-body p-4 font-mono text-sm text-sand leading-relaxed">
+      {lines.slice(0, currentLine).map((line, i) => (
+        <div key={i} dangerouslySetInnerHTML={{ __html: line }} />
+      ))}
+      {currentLine < lines.length && (
+        <div dangerouslySetInnerHTML={{ __html: lines[currentLine].slice(0, charIndex) }} />
+      )}
+    </div>
+  )
+}
+
+type RecentProject = {
+  id: string
+  name: string
+  slug: string
+  status: 'in_progress' | 'completed' | 'paused' | 'planned'
+  complexity: 'low' | 'medium' | 'high' | 'expert'
+  isFeatured: boolean
+  createdAt: string
+  category: { id: string; name: string; slug: string; icon: string | null }
+  summary?: string
+  categoryId?: string
+  coverImage?: string | null
+  isPublic?: boolean
+  isConfidential?: boolean
+  githubUrl?: string | null
+  demoUrl?: string | null
+  technologies?: Technology[]
+  tags?: { id: string; name: string; slug: string }[]
 }
 
 export function DashboardView() {
@@ -49,7 +152,7 @@ export function DashboardView() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm">Carregando dashboard...</p>
+        <p className="text-sm">Carregando painel...</p>
       </div>
     )
   }
@@ -64,7 +167,7 @@ export function DashboardView() {
 
   const { totals, byCategory, byStatus, topTechnologies, recentProjects, recentActivities } = data
   const maxCat = Math.max(...byCategory.map((c) => c.count), 1)
-  const maxTech = Math.max(...topTechnologies.map((t) => t.count), 1)
+  const maxTech = Math.max(...topTechnologies.map((t: Technology) => t.projectCount ?? 0), 1)
 
   const kpis = [
     { label: 'Total de projetos', value: totals.total, icon: FolderKanban, color: 'text-primary', ring: 'ring-primary/20' },
@@ -78,22 +181,22 @@ export function DashboardView() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
       {/* Hero */}
-      <div className="relative mb-8 overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/5 p-6 md:p-8">
+      <section className="hero relative mb-8 overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br from-primary/10 via-card to-sky-500/5 p-6 md:p-8">
         <div className="absolute inset-0 bg-grid opacity-20" />
         <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative max-w-2xl">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <TrendingUp className="h-3 w-3" />
+          <div className="eyebrow mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            <span className="pulse-ring h-2 w-2 rounded-full bg-primary" />
             Hub interativo de projetos
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            Portfólio de <span className="text-gradient">Projetos de Dados</span>
+            Portfólio de <span className="text-gradient">Dados</span> do <span className="text-gradient">Fundo do Mar</span>
           </h1>
           <p className="mt-2 text-sm text-muted-foreground md:text-base">
-            Explore dashboards, planilhas, APIs, códigos e estudos. Uma plataforma que vai além da
-            apresentação — permitindo utilizar e testar os trabalhos desenvolvidos.
+            Dashboards, planilhas, APIs, códigos e estudos — uma coleção que vai além da
+            apresentação: cada projeto pode ser aberto, usado e testado por quem visita.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="cta mt-4 flex flex-wrap gap-2">
             <Button onClick={() => go({ name: 'projects' })} size="sm" className="gap-2">
               Explorar projetos <ArrowRight className="h-4 w-4" />
             </Button>
@@ -102,18 +205,24 @@ export function DashboardView() {
             </Button>
           </div>
         </div>
-      </div>
+        <div className="hero-mascot absolute right-6 bottom-6 md:right-8 md:bottom-8 flex items-end gap-3">
+          <div className="hero-say font-mono text-sm text-muted-foreground bg-background/80 border border-border/60 rounded-lg px-3 py-2 max-w-[230px]">
+            "Bem-vindo ao meu aquário! Escolha um tesouro."
+          </div>
+          <StarfishMascot scale={7} className="bob" />
+        </div>
+      </section>
 
       {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="kpis grid grid-cols-2 gap-4 md:grid-cols-4">
         {kpis.map((k) => {
           const Icon = k.icon
           return (
-            <Card key={k.label} className="relative overflow-hidden border-border/60 bg-card/60 p-4">
+            <Card key={k.label} className="kpi relative overflow-hidden border-border/60 bg-card/60 p-4 glass-card-hover transition-all duration-150">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">{k.label}</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{k.value}</p>
+                  <p className="kpi-label text-xs font-medium text-muted-foreground">{k.label}</p>
+                  <p className="mt-1 kpi-value font-mono text-2xl font-bold tabular-nums text-foreground">{k.value}</p>
                 </div>
                 <div className={`flex h-9 w-9 items-center justify-center rounded-lg bg-muted/40 ring-1 ${k.ring}`}>
                   <Icon className={`h-4 w-4 ${k.color}`} />
@@ -125,16 +234,15 @@ export function DashboardView() {
       </div>
 
       {/* Charts row */}
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="duo mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Category distribution */}
-        <Card className="border-border/60 bg-card/60 p-5 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">Distribuição por categoria</h2>
-              <p className="text-xs text-muted-foreground">Projetos agrupados por área</p>
-            </div>
+        <Card className="panel border-border/60 bg-card/60 p-5 lg:col-span-2 glass-card">
+          <div className="panel-head mb-4 flex items-baseline gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Distribuição por categoria</h2>
+            <span className="px text-xs text-primary font-mono">SONAR</span>
           </div>
-          <div className="h-64">
+          <p className="panel-sub text-xs text-muted-foreground mb-4">Retornos do fundo — projetos por área de atuação</p>
+          <div className="chart h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byCategory} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
@@ -149,10 +257,7 @@ export function DashboardView() {
                   height={50}
                 />
                 <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip
-                  cursor={{ fill: 'var(--accent)', fillOpacity: 0.4 }}
-                  content={<ChartTooltip />}
-                />
+                <Tooltip cursor={{ fill: 'var(--accent)', fillOpacity: 0.4 }} content={<ChartTooltip />} />
                 <Bar dataKey="count" name="Projetos" radius={[4, 4, 0, 0]} fill="var(--primary)" maxBarSize={48} />
               </BarChart>
             </ResponsiveContainer>
@@ -160,92 +265,121 @@ export function DashboardView() {
         </Card>
 
         {/* Status pie */}
-        <Card className="border-border/60 bg-card/60 p-5">
-          <div className="mb-4">
-            <h2 className="text-sm font-semibold text-foreground">Status dos projetos</h2>
-            <p className="text-xs text-muted-foreground">Distribuição atual</p>
+        <Card className="panel border-border/60 bg-card/60 p-5 glass-card">
+          <div className="panel-head mb-4 flex items-baseline gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Status da expedição</h2>
+            <span className="px text-xs text-coral font-mono">RADAR</span>
           </div>
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={byStatus}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={42}
-                  outerRadius={64}
-                  paddingAngle={2}
-                >
-                  {byStatus.map((s) => (
-                    <Cell key={s.status} fill={STATUS_COLORS[s.status]} stroke="transparent" />
-                  ))}
-                </Pie>
-                <Tooltip content={<ChartTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            {byStatus.map((s) => (
-              <div key={s.status} className="flex items-center gap-1.5 text-[11px]">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_COLORS[s.status] }} />
-                <span className="text-muted-foreground">{s.name}</span>
-                <span className="ml-auto font-semibold text-foreground tabular-nums">{s.value}</span>
+          <p className="panel-sub text-xs text-muted-foreground mb-4">Ciclo de vida da coleção</p>
+          <div className="donut-wrap flex items-center gap-4">
+            <div className="donut w-32 h-32 flex-none rounded-full relative">
+              <svg viewBox="0 0 132 132" className="w-full h-full">
+                {(() => {
+                  const segments = byStatus.reduce((acc, s) => {
+                    const angle = (s.value / totals.total) * 360
+                    const start = acc.angle
+                    const end = start + angle
+                    const startRad = (start - 90) * Math.PI / 180
+                    const endRad = (end - 90) * Math.PI / 180
+                    const x1 = 66 + 64 * Math.cos(startRad)
+                    const y1 = 66 + 64 * Math.sin(startRad)
+                    const x2 = 66 + 64 * Math.cos(endRad)
+                    const y2 = 66 + 64 * Math.sin(endRad)
+                    const largeArc = angle > 180 ? 1 : 0
+                    return {
+                      angle: end,
+                      paths: [...acc.paths, (
+                        <path
+                          key={s.status}
+                          d={`M66,66 L${x1},${y1} A64,64 0 ${largeArc},1 ${x2},${y2} Z`}
+                          fill={STATUS_COLORS[s.status]}
+                          stroke="transparent"
+                        />
+                      )],
+                    }
+                  }, { angle: 0, paths: [] as React.ReactNode[] })
+                  return segments.paths
+                })()}
+                <circle cx="66" cy="66" r="42" fill="var(--background)" />
+              </svg>
+              <div className="absolute inset-18 rounded-full bg-background flex items-center justify-center">
+                <span className="font-mono text-base text-foreground">{totals.total}</span>
               </div>
-            ))}
+            </div>
+            <div className="legend flex-1 grid gap-2">
+              {byStatus.map((s) => (
+                <div key={s.status} className="legend-row flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="chip h-2 w-2 rounded-sm" style={{ backgroundColor: STATUS_COLORS[s.status] }} />
+                  <span>{s.name}</span>
+                  <span className="ml-auto font-semibold text-foreground tabular-nums">{s.value}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </Card>
       </div>
 
       {/* Top technologies + activities */}
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="border-border/60 bg-card/60 p-5">
-          <h2 className="mb-4 text-sm font-semibold text-foreground">Tecnologias mais usadas</h2>
-          <div className="space-y-3">
-            {topTechnologies.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => go({ name: 'projects', technology: t.slug })}
-                className="group block w-full text-left"
-              >
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5 font-medium text-foreground group-hover:text-primary">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color || 'var(--primary)' }} />
-                    {t.name}
-                  </span>
-                  <span className="tabular-nums text-muted-foreground">{t.count}</span>
-                </div>
-                <Progress value={(t.count / maxTech) * 100} className="h-1.5" />
-              </button>
-            ))}
+      <div className="duo3 mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="panel border-border/60 bg-card/60 p-5 glass-card lg:col-span-1">
+          <div className="panel-head mb-4 flex items-baseline gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Tecnologias mais usadas</h2>
+            <span className="px text-xs text-primary font-mono">CORAL</span>
+          </div>
+          <p className="panel-sub text-xs text-muted-foreground mb-4">Clique para filtrar os projetos</p>
+          <div className="space-y-3" id="tech-progress">
+            {topTechnologies.map((t: Technology) => {
+              const count = t.projectCount ?? 0
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => go({ name: 'projects', technology: t.slug })}
+                  className="group block w-full text-left prog-row"
+                >
+                  <div className="prog-top flex justify-between text-xs">
+                    <span className="flex items-center gap-1.5 font-medium text-foreground group-hover:text-primary">
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color || 'var(--primary)' }} />
+                      {t.name}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">{count}</span>
+                  </div>
+                  <div className="prog-track h-1.5 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="prog-fill h-full rounded-full bg-gradient-to-r from-teal-400 to-coral-400"
+                      style={{ width: maxTech > 0 ? `${(count / maxTech) * 100}%` : '0%' }}
+                    />
+                  </div>
+                </button>
+              )
+            })}
           </div>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 p-5 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
+        <Card className="panel border-border/60 bg-card/60 p-5 glass-card lg:col-span-2">
+          <div className="panel-head mb-4 flex items-baseline gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <ActivityIcon className="h-4 w-4 text-primary" />
               Atividades recentes
             </h2>
           </div>
-          <div className="space-y-3">
+          <p className="panel-sub text-xs text-muted-foreground mb-4">Tudo o que aconteceu na última expedição</p>
+          <div className="timeline">
             {recentActivities.map((a) => (
-              <div key={a.id} className="flex items-start gap-3">
-                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/50" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-foreground">{a.message}</p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-                    {a.project && (
+              <div key={a.id} className="tl-item">
+                <p className="text-sm text-foreground">{a.message}</p>
+                <div className="t text-xs text-muted-foreground mt-1">
+                  {a.project && (
+                    <>
                       <button
                         onClick={() => go({ name: 'project', id: a.project!.id })}
-                        className="hover:text-primary"
+                        className="hover:text-primary underline"
                       >
                         {a.project.name}
                       </button>
-                    )}
-                    <span>· {relativeTime(a.createdAt)}</span>
-                  </div>
+                      {' · '}
+                    </>
+                  )}
+                  {relativeTime(a.createdAt)}
                 </div>
               </div>
             ))}
@@ -256,13 +390,13 @@ export function DashboardView() {
       {/* Featured projects */}
       {featuredProjects.length > 0 && (
         <section className="mt-8">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="sec-head mb-4 flex items-center justify-between">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
                 <Star className="h-4 w-4 text-amber-400" />
                 Projetos em destaque
               </h2>
-              <p className="text-xs text-muted-foreground">Trabalhos selecionados como relevância</p>
+              <p className="text-xs text-muted-foreground">Tesouros raros, escolhidos a dedo</p>
             </div>
             <Button onClick={() => go({ name: 'projects' })} variant="ghost" size="sm" className="gap-1 text-muted-foreground">
               Ver todos <ArrowRight className="h-3.5 w-3.5" />
@@ -270,25 +404,7 @@ export function DashboardView() {
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featuredProjects.map((p) => (
-              <Card
-                key={p.id}
-                onClick={() => go({ name: 'project', id: p.id })}
-                className="group flex cursor-pointer items-center gap-4 border-border/60 bg-card/60 p-4 transition-all hover:border-primary/40 hover:bg-card"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-                  <CategoryIcon name={p.category.icon} className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{p.name}</h3>
-                  <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                    {p.category.name} · {relativeTime(p.createdAt)}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2 text-[11px]">
-                    <span className={STATUS_META[p.status].color}>{STATUS_META[p.status].label}</span>
-                  </div>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-              </Card>
+              <ProjectCardItem key={p.id} project={p as any} />
             ))}
           </div>
         </section>
@@ -296,9 +412,9 @@ export function DashboardView() {
 
       {/* Recent projects */}
       <section className="mt-8">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="sec-head mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-foreground">Projetos recentes</h2>
+            <h2 className="text-base font-semibold text-foreground">Mergulhos recentes</h2>
             <p className="text-xs text-muted-foreground">Adicionados mais recentemente</p>
           </div>
           <Button onClick={() => go({ name: 'projects' })} variant="ghost" size="sm" className="gap-1 text-muted-foreground">
@@ -307,22 +423,20 @@ export function DashboardView() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {recentProjects.slice(0, 6).map((p) => (
-            <Card
-              key={p.id}
-              onClick={() => go({ name: 'project', id: p.id })}
-              className="group flex cursor-pointer items-center gap-4 border-border/60 bg-card/60 p-4 transition-all hover:border-primary/40 hover:bg-card"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30 text-muted-foreground group-hover:border-primary/30 group-hover:text-primary">
-                <CategoryIcon name={p.category.icon} className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{p.name}</h3>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{p.category.name}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">{relativeTime(p.createdAt)}</p>
-              </div>
-            </Card>
+            <ProjectCardItem key={p.id} project={p as any} />
           ))}
         </div>
+      </section>
+
+      {/* Terminal log */}
+      <section className="term mt-8">
+        <div className="term-bar flex items-center gap-2 px-4 py-3 bg-background/80 border-b border-border/60">
+          <span className="b w-2.5 h-2.5 rounded-full bg-red-500" />
+          <span className="b w-2.5 h-2.5 rounded-full bg-yellow-500" />
+          <span className="b w-2.5 h-2.5 rounded-full bg-green-500" />
+          <span className="term-title font-mono text-sm text-muted-foreground">ocean-shell — patrick@bikini-bottom: registro de atividades</span>
+        </div>
+        <TerminalLog />
       </section>
     </div>
   )

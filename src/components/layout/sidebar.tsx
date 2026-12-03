@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useNav } from '@/store/nav'
 import { api } from '@/lib/api-client'
 import { CategoryIcon } from '@/components/shared/category-icon'
@@ -12,13 +11,63 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   LayoutDashboard,
   FolderKanban,
-  ShieldCheck,
+  Star,
   PanelLeftClose,
   PanelLeft,
-  Star,
+  ShieldCheck,
   Github,
   Loader2,
+  ExternalLink,
 } from 'lucide-react'
+
+// Starfish mascot sprite (pixel art via box-shadow)
+function StarfishMascot({ scale = 3, className = '' }: { scale?: number; className?: string }) {
+  const [html, setHtml] = useState('')
+
+  useEffect(() => {
+    const STAR = [
+      '......c......',
+      '......c......',
+      '.....ccc.....',
+      'c....ccc....c',
+      'cc..ccccc..cc',
+      'ccccccccccccc',
+      'ccccccccccccc',
+      '.ccwkccwkccc.',
+      '.ccccccccccc.',
+      '..ccccccccc..',
+      '..ccccccccc..',
+      '.ccc.....ccc.',
+      '.cc.......cc.',
+    ]
+    const PAL = { c: '#FF7F50', d: '#B23A16', w: '#FFFFFF', k: '#0B1E2E' }
+    const s = scale
+    const box: string[] = []
+    STAR.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        const col = PAL[ch as keyof typeof PAL]
+        if (!col) return
+        box.push(`${(x + 1) * s}px ${(y + 1) * s}px 0 0 ${col}`)
+      })
+    })
+    const d = document.createElement('i')
+    d.style.boxShadow = box.join(',')
+    const w = Math.max(...STAR.map(r => r.length))
+    const h = STAR.length
+    const wrap = document.createElement('span')
+    wrap.className = `sprite ${className}`
+    wrap.style.width = `${w * s}px`
+    wrap.style.height = `${h * s}px`
+    d.style.width = `${s}px`
+    d.style.height = `${s}px`
+    d.style.left = `${-s}px`
+    d.style.top = `${-s}px`
+    wrap.appendChild(d)
+    setHtml(wrap.outerHTML)
+  }, [scale, className])
+
+  return <span dangerouslySetInnerHTML={{ __html: html }} />
+}
 
 function NavButton({
   active,
@@ -66,9 +115,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
     api.categories()
       .then((r) => active && setCategories(r.categories))
       .finally(() => active && setLoading(false))
-    return () => {
-      active = false
-    }
+    return () => { active = false }
   }, [])
 
   const collapsed = mobile ? false : sidebarCollapsed
@@ -77,13 +124,13 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
     <div className="flex h-full flex-col bg-sidebar">
       {/* Brand */}
       <div className={cn('flex h-16 items-center gap-3 border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
-        <button onClick={() => go({ name: 'dashboard' })} className="flex items-center gap-3" aria-label="DataHub início">
+        <button onClick={() => go({ name: 'dashboard' })} className="flex items-center gap-3" aria-label="Patrick Data início">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-sky-500 text-primary-foreground shadow-lg shadow-primary/20">
-            <span className="font-mono text-sm font-bold">DH</span>
+            <span className="font-mono text-sm font-bold">PD</span>
           </div>
           {!collapsed && (
             <div className="min-w-0 text-left">
-              <div className="truncate text-sm font-semibold text-sidebar-foreground">DataHub</div>
+              <div className="truncate text-sm font-semibold text-sidebar-foreground">Patrick<b className="text-primary">Data</b></div>
               <div className="truncate text-[11px] text-muted-foreground">Portfólio de Dados</div>
             </div>
           )}
@@ -97,7 +144,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
             active={view.name === 'dashboard'}
             onClick={() => go({ name: 'dashboard' })}
             icon={LayoutDashboard}
-            label="Dashboard"
+            label="Painel"
           />
           <NavButton
             collapsed={collapsed}
@@ -108,8 +155,8 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
           />
           <NavButton
             collapsed={collapsed}
-            active={false}
-            onClick={() => go({ name: 'projects' })}
+            active={view.name === 'projects' && 'category' in view && view.category === 'featured'}
+            onClick={() => go({ name: 'projects', category: 'featured' })}
             icon={Star}
             label="Destaques"
           />
@@ -117,7 +164,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
 
         {!collapsed && (
           <div className="mt-6 mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-            Categorias
+            Zonas
           </div>
         )}
         <div className="space-y-1">
@@ -162,10 +209,10 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
             active={view.name === 'admin' || view.name === 'admin-login'}
             onClick={() => go({ name: 'admin' })}
             icon={ShieldCheck}
-            label="Área Admin"
+            label="Fossa · Admin"
           />
           {!collapsed && (
-            <Link
+            <a
               href="https://github.com"
               target="_blank"
               rel="noopener noreferrer"
@@ -173,7 +220,18 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
             >
               <Github className="h-4 w-4" />
               <span className="flex-1 truncate">GitHub</span>
-            </Link>
+            </a>
+          )}
+          {!collapsed && (
+            <a
+              href="https://patrickstarcode.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span className="flex-1 truncate">PatrickStarCode</span>
+            </a>
           )}
         </div>
         {!mobile && (

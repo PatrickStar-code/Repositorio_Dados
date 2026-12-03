@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DATABOY — Mergulho Arcade (sketch)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     DATABOY · Variante A — MERGULHO ARCADE
+     O site É um jogo retrô submerso: HUD, LCD, cartuchos, baús.
+     ============================================================ */
+  :root{
+    --abyss-0:#04304F; --abyss-1:#032741; --abyss-2:#021730; --abyss-3:#010B1C;
+    --panel:#0A2238; --panel-2:#0D2A44; --line:#1B4965;
+    --sand:#F4EBD0; --ink:#EAF6FF;
+    --teal:#2EC4B6; --coral:#FF7F50; --coral-dark:#B23A16;
+    --gb-darkest:#0F380F; --gb-dark:#306230; --gb-light:#8BAC0F; --gb-lightest:#9BBC0F;
+    --magenta:#C72C58; --bezel:#3A3A45; --power:#39FF6A;
+    --px:2px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'VT323',monospace;
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgba(46,196,182,.10), transparent 60%),
+      linear-gradient(180deg,var(--abyss-0) 0%,var(--abyss-1) 38%,var(--abyss-2) 72%,var(--abyss-3) 100%);
+    color:var(--ink); font-size:19px; line-height:1.45;
+    min-height:100vh; overflow-x:hidden;
+  }
+  /* --- oceanografia de fundo --- */
+  .rays{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+    background:
+      linear-gradient(115deg, transparent 42%, rgba(233,246,255,.05) 46%, transparent 52%),
+      linear-gradient(100deg, transparent 60%, rgba(233,246,255,.045) 64%, transparent 70%),
+      linear-gradient(125deg, transparent 22%, rgba(233,246,255,.04) 26%, transparent 33%);}
+  .scanlines{position:fixed;inset:0;pointer-events:none;z-index:60;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0px, rgba(0,0,0,.16) 1px, transparent 1px, transparent 3px);
+    mix-blend-mode:multiply;opacity:.5}
+  .vignette{position:fixed;inset:0;pointer-events:none;z-index:59;
+    background:radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.42) 100%)}
+  .bubble{position:fixed;bottom:-30px;border-radius:50%;z-index:1;pointer-events:none;
+    background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.5), rgba(255,255,255,.06) 60%);
+    border:1px solid rgba(255,255,255,.18);
+    animation:rise linear infinite}
+  @keyframes rise{to{transform:translateY(-115vh) translateX(4vw);opacity:0}}
+  .weed{position:fixed;bottom:0;z-index:1;pointer-events:none;opacity:.55}
+
+  /* --- sprite pixel via box-shadow --- */
+  .sprite{display:inline-block;position:relative;overflow:visible;vertical-align:middle;flex:none}
+  .sprite i{display:block;position:absolute}
+  .sprite.bob{animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+
+  /* --- layout do app --- */
+  .app{position:relative;z-index:2;display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+  @media (max-width:960px){.app{grid-template-columns:1fr}}
+
+  /* ============ SIDEBAR = MEDIDOR DE PROFUNDIDADE ============ */
+  .gauge{position:sticky;top:0;height:100vh;border-right:4px solid var(--line);
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    display:flex;flex-direction:column}
+  .brand{display:flex;gap:12px;align-items:center;padding:18px 16px 14px;border-bottom:3px solid var(--line)}
+  .brand-name{font-family:'Press Start 2P';font-size:15px;color:var(--sand);letter-spacing:1px}
+  .brand-name b{color:var(--coral);font-weight:normal}
+  .brand-sub{font-size:15px;color:#7FA6C4;margin-top:6px}
+  .zones{padding:14px 12px;flex:1}
+  .zone-title{font-family:'Press Start 2P';font-size:8px;color:#6E93B5;margin:14px 8px 10px}
+  .zone{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    padding:9px 10px;margin-bottom:4px;cursor:pointer;color:#BFD7EA;
+    background:transparent;border:3px solid transparent;font-family:'VT323',monospace;font-size:19px}
+  .zone:hover{border-color:var(--line);background:rgba(27,73,101,.25)}
+  .zone.on{background:var(--gb-dark);border-color:var(--gb-darkest);color:#E9FBC9;
+    box-shadow:inset -3px -3px 0 rgba(0,0,0,.35), inset 3px 3px 0 rgba(255,255,255,.12)}
+  .zone .depth{margin-left:auto;font-size:14px;color:#5E84A3}
+  .zone.on .depth{color:#CFE9A8}
+  .zone-dot{width:8px;height:8px;background:#2E5F86;flex:none}
+  .zone.on .zone-dot{background:var(--power);box-shadow:0 0 6px var(--power)}
+  .gauge-foot{border-top:3px solid var(--line);padding:12px}
+  .btn-admin{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;cursor:pointer;
+    font-family:'Press Start 2P';font-size:9px;color:#E8B4C6;background:rgba(199,44,88,.12);
+    border:3px solid #7E2545}
+  .btn-admin:hover{background:rgba(199,44,88,.25)}
+
+  /* ============ MAIN ============ */
+  main{min-width:0}
+  /* HUD superior */
+  .hud{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;
+    padding:10px 18px;background:rgba(2,18,32,.88);backdrop-filter:blur(4px);
+    border-bottom:4px solid var(--line)}
+  .hud-path{font-family:'Press Start 2P';font-size:10px;color:#8FB3CF}
+  .hud-path b{color:var(--sand)}
+  .hud-depth{margin-left:auto;display:flex;align-items:center;gap:8px;
+    font-family:'Press Start 2P';font-size:9px;color:var(--teal)}
+  .hud-depth .meter{width:70px;height:10px;border:2px solid var(--line);background:#04101F;position:relative}
+  .hud-depth .meter i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,var(--teal),var(--coral));transform:scaleX(.18)}
+  .led{width:10px;height:10px;background:var(--power);box-shadow:0 0 8px var(--power);animation:blink 1.6s steps(2) infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .hud-search{display:flex;align-items:center;gap:6px;border:3px solid var(--line);background:#04101F;padding:5px 8px}
+  .hud-search input{background:transparent;border:none;outline:none;color:var(--sand);
+    font-family:'VT323',monospace;font-size:17px;width:130px}
+  .hud-search input::placeholder{color:#5E84A3}
+
+  .content{padding:22px;max-width:1120px}
+
+  /* ============ HERO: CONSOLE + LCD ============ */
+  .hero{display:grid;grid-template-columns:1fr 300px;gap:22px;align-items:stretch;margin-bottom:22px}
+  @media (max-width:1100px){.hero{grid-template-columns:1fr}}
+  .lcd-frame{background:var(--bezel);padding:22px;border-radius:10px 10px 42px 10px;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.5);
+    border:3px solid #23232B}
+  .lcd-frame::before{content:"DOT MATRIX WITH STEREO SOUND";display:block;
+    font-family:'Press Start 2P';font-size:7px;color:rgba(255,255,255,.4);letter-spacing:2px;
+    text-align:center;margin-bottom:12px}
+  .lcd-frame::after{content:"";display:block;height:5px;margin-top:14px;border-radius:3px;
+    background:linear-gradient(90deg,transparent 12%, var(--magenta) 20%, var(--magenta) 34%, transparent 44%, #4A79C9 58%, transparent 72%)}
+  .lcd{position:relative;background:var(--gb-lightest);border:4px solid var(--gb-darkest);
+    padding:26px 24px;min-height:190px;overflow:hidden}
+  .lcd::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(15,56,15,.09) 0 1px, transparent 1px 3px)}
+  .lcd-title{font-family:'Press Start 2P';font-size:19px;line-height:1.7;color:var(--gb-darkest);text-shadow:2px 2px 0 rgba(139,172,15,.55)}
+  .lcd-sub{font-size:20px;color:var(--gb-dark);margin-top:10px;max-width:52ch}
+  .lcd-cursor{display:inline-block;width:10px;height:16px;background:var(--gb-darkest);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+  .press-start{margin-top:18px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;
+    font-family:'Press Start 2P';font-size:11px;color:var(--gb-lightest);background:var(--gb-darkest);
+    padding:12px 16px;border:0;box-shadow:0 5px 0 #061a06;transition:transform .05s}
+  .press-start:hover{animation:none}
+  .press-start:active{transform:translateY(4px);box-shadow:0 1px 0 #061a06}
+  .press-start .tri{width:0;height:0;border-left:8px solid var(--gb-lightest);border-top:5px solid transparent;border-bottom:5px solid transparent}
+  .mascot-card{position:relative;border:4px solid var(--line);background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;
+    box-shadow:0 6px 0 rgba(0,0,0,.35)}
+  .mascot-speech{font-size:18px;color:#BFD7EA;text-align:center;max-width:24ch}
+  .mascot-tag{font-family:'Press Start 2P';font-size:8px;color:var(--coral);letter-spacing:1px}
+
+  /* ============ SCORES (KPI) ============ */
+  .scores{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media (max-width:900px){.scores{grid-template-columns:repeat(2,1fr)}}
+  .score{border:4px solid var(--line);background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    padding:14px;position:relative;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .score::before{content:"";position:absolute;top:-4px;left:14px;right:14px;height:4px;background:var(--sand);opacity:.12}
+  .score-label{font-family:'Press Start 2P';font-size:8px;color:#7FA6C4;letter-spacing:1px;display:flex;gap:8px;align-items:center}
+  .score-value{font-family:'Press Start 2P';font-size:26px;margin-top:12px;color:var(--sand)}
+  .score.c1 .score-value{color:var(--teal)} .score.c2 .score-value{color:var(--gb-lightest)}
+  .score.c3 .score-value{color:var(--coral)} .score.c4 .score-value{color:#FFD166}
+  .score-bar{height:6px;background:#04101F;border:2px solid var(--line);margin-top:12px}
+  .score-bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 8px)}
+
+  /* ============ PAINEL DE S SONAR (chart) ============ */
+  .duo{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:22px}
+  @media (max-width:1000px){.duo{grid-template-columns:1fr}}
+  .panel{border:4px solid var(--line);background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    padding:16px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .panel-title{font-family:'Press Start 2P';font-size:9px;color:var(--sand);letter-spacing:1px;display:flex;align-items:center;gap:8px}
+  .panel-title .dot{width:8px;height:8px;background:var(--teal)}
+  .panel-sub{color:#7FA6C4;font-size:17px;margin-top:5px}
+  .sonar{display:flex;align-items:flex-end;gap:12px;height:170px;margin-top:16px;padding:0 4px;
+    border-left:3px solid var(--line);border-bottom:3px solid var(--line)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;cursor:pointer;height:100%}
+  .bar i{width:100%;background:var(--gb-dark);border:2px solid var(--gb-darkest);transition:.15s;
+    background-image:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 6px)}
+  .bar:hover i{background-color:var(--gb-light);transform:scaleY(1.02);transform-origin:bottom}
+  .bar span{font-size:15px;color:#7FA6C4;white-space:nowrap}
+  .bar b{font-family:'Press Start 2P';font-size:8px;color:var(--sand)}
+  .legend{display:grid;gap:10px;margin-top:16px}
+  .legend-row{display:flex;align-items:center;gap:10px;font-size:18px}
+  .legend-row .chip{width:14px;height:14px;border:2px solid rgba(0,0,0,.4)}
+  .legend-row .val{margin-left:auto;font-family:'Press Start 2P';font-size:10px;color:var(--sand)}
+
+  /* ============ CARTUCHOS/BAÚS = PROJETOS ============ */
+  .chest-head{display:flex;align-items:center;gap:14px;margin:6px 0 16px;flex-wrap:wrap}
+  .chest-head h2{font-family:'Press Start 2P';font-size:13px;color:var(--sand)}
+  .tabs{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .tab{font-family:'Press Start 2P';font-size:8px;padding:8px 10px;cursor:pointer;
+    color:#8FB3CF;background:#04101F;border:3px solid var(--line)}
+  .tab.on{color:var(--gb-darkest);background:var(--gb-lightest);border-color:var(--gb-darkest)}
+  .grid-chests{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:1000px){.grid-chests{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:640px){.grid-chests{grid-template-columns:1fr}}
+  .chest{position:relative;cursor:pointer;border:4px solid var(--line);
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel-2) 100%);
+    box-shadow:0 6px 0 rgba(0,0,0,.4);transition:transform .12s}
+  .chest:hover{transform:translateY(-4px);border-color:var(--teal);
+    box-shadow:0 10px 0 rgba(0,0,0,.4), 0 0 22px rgba(46,196,182,.28)}
+  .chest-lid-area{height:74px;position:relative;perspective:300px;overflow:hidden;
+    background:
+      radial-gradient(120px 46px at 50% 115%, rgba(46,196,182,.25), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.028) 0 3px, transparent 3px 12px)}
+  .chest-lid{position:absolute;left:12%;right:12%;top:14px;height:34px;
+    background:var(--coral);border:3px solid var(--coral-dark);border-bottom-width:6px;
+    transform-origin:top center;transition:transform .28s cubic-bezier(.34,1.56,.64,1);
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}
+  .chest-lid::after{content:"";position:absolute;left:50%;top:38%;width:12px;height:10px;transform:translateX(-50%);
+    background:#FFD166;border:2px solid #8a6a1f}
+  .chest:hover .chest-lid{transform:rotateX(-64deg)}
+  .chest-glow{position:absolute;inset:auto 20% 6px;height:16px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,209,102,.85), transparent);opacity:0;transition:.25s}
+  .chest:hover .chest-glow{opacity:1;box-shadow:0 0 24px rgba(255,209,102,.5)}
+  .chest-body{padding:12px 14px 14px;border-top:4px solid var(--line)}
+  .chest-cat{display:flex;align-items:center;gap:8px;font-family:'Press Start 2P';font-size:7px;color:#7FA6C4;letter-spacing:1px}
+  .chest-cat .sq{width:8px;height:8px;background:var(--teal)}
+  .chest h3{font-family:'Press Start 2P';font-size:11px;color:var(--sand);margin:10px 0 8px;line-height:1.6}
+  .chest p{color:#A9C6DC;font-size:17px;line-height:1.4}
+  .loot{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;opacity:.35;transition:.25s;max-height:22px;overflow:hidden}
+  .chest:hover .loot{opacity:1;max-height:60px}
+  .loot span{font-size:14px;padding:1px 7px;border:2px solid var(--line);color:#BFD7EA;background:#04101F}
+  .chest-foot{display:flex;align-items:center;gap:8px;border-top:3px solid var(--line);margin-top:12px;padding-top:10px}
+  .st{font-family:'Press Start 2P';font-size:7px;padding:5px 7px;border:2px solid}
+  .st.done{color:#7BE38B;border-color:#2f7a3a;background:rgba(52,211,153,.08)}
+  .st.wip{color:#7FD1FF;border-color:#2b6d93;background:rgba(56,189,248,.08)}
+  .st.planned{color:#C9B0FF;border-color:#6d5aa8;background:rgba(167,139,250,.08)}
+  .chest-foot .when{margin-left:auto;font-size:15px;color:#5E84A3}
+  .chest-star{position:absolute;top:-12px;right:-10px;font-family:'Press Start 2P';font-size:8px;
+    color:var(--gb-darkest);background:var(--gb-lightest);border:3px solid var(--gb-darkest);padding:5px 7px;
+    transform:rotate(6deg);box-shadow:0 4px 0 rgba(0,0,0,.4)}
+
+  /* ============ LOG DE BORDO (terminal) ============ */
+  .log{margin-top:22px}
+  .term{border:4px solid var(--line);background:#030D18;box-shadow:0 5px 0 rgba(0,0,0,.4)}
+  .term-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0A1A2C;border-bottom:3px solid var(--line)}
+  .term-bar .b{width:10px;height:10px;border-radius:50%}
+  .term-title{font-family:'Press Start 2P';font-size:8px;color:#7FA6C4;margin-left:6px}
+  .term-body{padding:14px 16px;font-size:19px;color:var(--gb-lightest);line-height:1.5}
+  .term-body .prompt{color:var(--teal)}
+  .term-body .dim{color:#5E84A3}
+  .term-body .ok{color:#7BE38B}
+
+  /* ============ FOOTER ============ */
+  .foot{margin-top:34px;border-top:4px solid var(--line);padding:26px 22px 90px;
+    display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .foot .name{font-family:'Press Start 2P';font-size:9px;color:var(--sand)}
+  .foot .links{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+  .foot a{color:#8FB3CF;text-decoration:none;font-size:18px;border-bottom:2px dashed #2E5F86}
+  .foot a:hover{color:var(--teal);border-color:var(--teal)}
+
+  /* easter egg: fala do mascote */
+  .toast{position:fixed;left:20px;bottom:20px;z-index:70;display:none;max-width:290px;
+    border:4px solid var(--sand);background:var(--panel-2);padding:12px 14px;
+    box-shadow:0 6px 0 rgba(0,0,0,.5)}
+  .toast.show{display:block;animation:pop .18s}
+  @keyframes pop{from{transform:scale(.8)}}
+  .toast .who{font-family:'Press Start 2P';font-size:8px;color:var(--coral);margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="rays"></div><div class="scanlines"></div><div class="vignette"></div>
+<svg class="weed" width="220" height="90" viewBox="0 0 220 90" fill="none">
+  <path d="M20 90 C 18 60, 30 50, 22 18" stroke="#0A3A52" stroke-width="7" stroke-linecap="round"/>
+  <path d="M60 90 C 66 55, 52 45, 62 8" stroke="#0C4460" stroke-width="7" stroke-linecap="round"/>
+  <path d="M104 90 C 100 62, 112 52, 104 24" stroke="#093650" stroke-width="7" stroke-linecap="round"/>
+  <path d="M190 90 C 194 58, 180 50, 190 14" stroke="#0C4460" stroke-width="7" stroke-linecap="round"/>
+</svg>
+
+<div class="app">
+  <!-- ================= SIDEBAR · MEDIDOR DE PROFUNDIDADE ================= -->
+  <aside class="gauge">
+    <div class="brand">
+      <span id="mascot-mini"></span>
+      <div>
+        <div class="brand-name">DATA<b>BOY</b>™</div>
+        <div class="brand-sub">portfólio de dados · v1.0</div>
+      </div>
+    </div>
+    <nav class="zones" id="nav">
+      <div class="zone-title">NAVEGAR POR PROFUNDIDADE</div>
+      <button class="zone on" data-zone="0"><span class="zone-dot"></span> PAINEL <span class="depth">0m</span></button>
+      <button class="zone" data-zone="-200"><span class="zone-dot"></span> PROJETOS <span class="depth">-200m</span></button>
+      <button class="zone" data-zone="-900"><span class="zone-dot"></span> DESTAQUES <span class="depth">-900m</span></button>
+      <div class="zone-title">ZONAS · CATEGORIAS</div>
+      <button class="zone" data-zone="-40"><span class="zone-dot"></span> Power BI <span class="depth">-40m</span></button>
+      <button class="zone" data-zone="-120"><span class="zone-dot"></span> Planilhas <span class="depth">-120m</span></button>
+      <button class="zone" data-zone="-300"><span class="zone-dot"></span> APIs <span class="depth">-300m</span></button>
+      <button class="zone" data-zone="-5000"><span class="zone-dot"></span> Código <span class="depth">-5.0km</span></button>
+      <button class="zone" data-zone="-8000"><span class="zone-dot"></span> Estudos <span class="depth">-8.0km</span></button>
+    </nav>
+    <div class="gauge-foot">
+      <button class="btn-admin" onclick="say('A FOSSA é restrita. Só mergulhadores com credencial...')">☠ ÁREA ADMIN · FOSSA</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ================= HUD ================= -->
+    <header class="hud">
+      <span class="hud-path">DATABOY ▸ <b>PAINEL</b></span>
+      <div class="hud-search"><span style="color:#5E84A3">⌕</span><input placeholder="sondar projetos..."></div>
+      <div class="hud-depth"><span class="led"></span> PROFUNDIDADE <span id="depth-val">0m</span><span class="meter"><i id="depth-bar"></i></span></div>
+    </header>
+
+    <div class="content">
+      <!-- ================= HERO CONSOLE ================= -->
+      <section class="hero">
+        <div class="lcd-frame">
+          <div class="lcd">
+            <div class="lcd-title" id="lcd-title"></div>
+            <p class="lcd-sub">Dashboards, planilhas, APIs, código e estudos —
+              cada projeto é um tesouro coletado no fundo do mar. Aperte <b>START</b> para explorar<span class="lcd-cursor"></span></p>
+            <button class="press-start" id="start-btn"><span class="tri"></span> PRESS START</button>
+          </div>
+        </div>
+        <div class="mascot-card">
+          <span id="mascot-big" class="bob"></span>
+          <div class="mascot-tag">★ PATRICK ESTRELA</div>
+          <p class="mascot-speech">"Você entrou no meu oceano. Explore à vontade — mas cuidado com o Jigsaw!"</p>
+        </div>
+      </section>
+
+      <!-- ================= SCORES ================= -->
+      <section class="scores">
+        <div class="score c1"><div class="score-label">◈ PROJETOS</div><div class="score-value" data-count="14">0</div><div class="score-bar"><i style="width:100%;color:var(--teal)"></i></div></div>
+        <div class="score c2"><div class="score-label">✔ CONCLUÍDOS</div><div class="score-value" data-count="8">0</div><div class="score-bar"><i style="width:57%;color:var(--gb-lightest)"></i></div></div>
+        <div class="score c3"><div class="score-label">▶ EM ANDAMENTO</div><div class="score-value" data-count="4">0</div><div class="score-bar"><i style="width:29%;color:var(--coral)"></i></div></div>
+        <div class="score c4"><div class="score-label">★ DESTAQUES</div><div class="score-value" data-count="3">0</div><div class="score-bar"><i style="width:21%;color:#FFD166"></i></div></div>
+      </section>
+
+      <!-- ================= SONAR + STATUS ================= -->
+      <section class="duo">
+        <div class="panel">
+          <div class="panel-title"><span class="dot"></span> SONAR · DISTRIBUIÇÃO POR CATEGORIA</div>
+          <div class="panel-sub">retornos do fundo — projetos por área</div>
+          <div class="sonar" id="sonar"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span class="dot" style="background:var(--coral)"></span> STATUS DA EXPEDIÇÃO</div>
+          <div class="legend">
+            <div class="legend-row"><span class="chip" style="background:#34d399"></span> Concluídos <span class="val">08</span></div>
+            <div class="legend-row"><span class="chip" style="background:#38bdf8"></span> Em andamento <span class="val">04</span></div>
+            <div class="legend-row"><span class="chip" style="background:#fbbf24"></span> Pausados <span class="val">01</span></div>
+            <div class="legend-row"><span class="chip" style="background:#a78bfa"></span> Planejados <span class="val">01</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BAÚS ================= -->
+      <section id="baus">
+        <div class="chest-head">
+          <h2>TESOUROS COLETADOS</h2>
+          <div class="tabs" id="tabs">
+            <button class="tab on" data-f="all">TODOS</button>
+            <button class="tab" data-f="powerbi">POWER BI</button>
+            <button class="tab" data-f="api">APIS</button>
+            <button class="tab" data-f="plan">PLANILHAS</button>
+          </div>
+        </div>
+        <div class="grid-chests" id="grid">
+          <article class="chest" data-cat="powerbi">
+            <span class="chest-star">★ RARO</span>
+            <div class="chest-lid-area"><div class="chest-lid"></div><div class="chest-glow"></div></div>
+            <div class="chest-body">
+              <div class="chest-cat"><span class="sq"></span> POWER BI</div>
+              <h3>Pipeline de Vendas 2025</h3>
+              <p>Dashboard executivo com DAX, atualização automática e metas por região.</p>
+              <div class="loot"><span>DAX</span><span>Power Query</span><span>SQL</span></div>
+              <div class="chest-foot"><span class="st done">CONCLUÍDO</span><span class="when">há 3 dias</span></div>
+            </div>
+          </article>
+          <article class="chest" data-cat="api">
+            <div class="chest-lid-area"><div class="chest-lid"></div><div class="chest-glow"></div></div>
+            <div class="chest-body">
+              <div class="chest-cat"><span class="sq" style="background:var(--coral)"></span> APIs</div>
+              <h3>API de Estoque</h3>
+              <p>REST API com Spring Boot, autenticação JWT e testes automatizados.</p>
+              <div class="loot"><span>Spring Boot</span><span>JWT</span><span>PostgreSQL</span></div>
+              <div class="chest-foot"><span class="st wip">EM ANDAMENTO</span><span class="when">hoje</span></div>
+            </div>
+          </article>
+          <article class="chest" data-cat="plan">
+            <div class="chest-lid-area"><div class="chest-lid"></div><div class="chest-glow"></div></div>
+            <div class="chest-body">
+              <div class="chest-cat"><span class="sq" style="background:#FFD166"></span> PLANILHAS</div>
+              <h3>Orçamento Familiar Interativo</h3>
+              <p>Controle financeiro com validação de dados e gráficos dinâmicos.</p>
+              <div class="loot"><span>Excel</span><span>Tabelas dinâmicas</span></div>
+              <div class="chest-foot"><span class="st done">CONCLUÍDO</span><span class="when">há 1 sem</span></div>
+            </div>
+          </article>
+          <article class="chest" data-cat="powerbi" hidden>
+            <div class="chest-lid-area"><div class="chest-lid"></div><div class="chest-glow"></div></div>
+            <div class="chest-body">
+              <div class="chest-cat"><span class="sq"></span> POWER BI</div>
+              <h3>RH · Headcount Analytics</h3>
+              <p>Monitoramento de admissões, desligamentos e turnover por trimestre.</p>
+              <div class="loot"><span>DAX</span><span>Star Schema</span></div>
+              <div class="chest-foot"><span class="st planned">PLANEJADO</span><span class="when">há 2 sem</span></div>
+            </div>
+          </article>
+          <article class="chest" data-cat="api" hidden>
+            <div class="chest-lid-area"><div class="chest-lid"></div><div class="chest-glow"></div></div>
+            <div class="chest-body">
+              <div class="chest-cat"><span class="sq" style="background:var(--coral)"></span> APIs</div>
+              <h3>Integração Correios RFID</h3>
+              <p>Processamento de leituras de radiofrequência em Java 21.</p>
+              <div class="loot"><span>Java 21</span><span>Kafka</span></div>
+              <div class="chest-foot"><span class="st done">CONCLUÍDO</span><span class="when">há 1 mês</span></div>
+            </div>
+          </article>
+          <article class="chest" data-cat="plan" hidden>
+            <div class="chest-lid-area"><div class="chest-lid"></div><div class="chest-glow"></div></div>
+            <div class="chest-body">
+              <div class="chest-cat"><span class="sq" style="background:#FFD166"></span> PLANILHAS</div>
+              <h3>Estoque & Requisições</h3>
+              <p>Controle de entrada/saída com alertas de ponto de ressuprimento.</p>
+              <div class="loot"><span>Excel</span><span>VBA</span></div>
+              <div class="chest-foot"><span class="st wip">EM ANDAMENTO</span><span class="when">há 2 dias</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= LOG ================= -->
+      <section class="log">
+        <div class="term">
+          <div class="term-bar">
+            <span class="b" style="background:#FF5F56"></span><span class="b" style="background:#FFBD2E"></span><span class="b" style="background:#27C93F"></span>
+            <span class="term-title">LOG DE BORDO — patrick@bikini-bottom</span>
+          </div>
+          <div class="term-body" id="term-body"></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <span id="mascot-foot"></span>
+      <span class="name">DATABOY™ — FEITO POR PATRICK ESTRELA</span>
+      <div class="links">
+        <a href="https://patrickstarcode.vercel.app/" target="_blank">↗ PatrickStarCode</a>
+        <a href="https://8bits-portifolio.vercel.app/" target="_blank">↗ 8bits Portfólio</a>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toast"><div class="who">★ PATRICK DIZ:</div><div id="toast-msg"></div></div>
+
+<script>
+  /* ---------- sprite pixel (box-shadow) ---------- */
+  const PAL={c:'#FF7F50',d:'#B23A16',w:'#FFFFFF',k:'#0B1E2E',t:'#2EC4B6',y:'#FFD166'};
+  function draw(map,scale,pal=PAL){
+    const s=scale, box=[];
+    map.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+      const col=pal[ch]; if(!col) return;
+      box.push(`${(x+1)*s}px ${(y+1)*s}px 0 0 ${col}`);
+    })});
+    const d=document.createElement('i');
+    d.style.boxShadow=box.join(',');
+    const w=Math.max(...map.map(r=>r.length)), h=map.length;
+    const wrap=document.createElement('span');
+    wrap.className='sprite';
+    wrap.style.width=(w*s)+'px';wrap.style.height=(h*s)+'px';
+    d.style.width=s+'px';d.style.height=s+'px';d.style.left=(-s)+'px';d.style.top=(-s)+'px';
+    wrap.appendChild(d);return wrap;
+  }
+  /* estrela do mar 13x13 */
+  const STAR=[
+    '......c......',
+    '......c......',
+    '.....ccc.....',
+    'c....ccc....c',
+    'cc..ccccc..cc',
+    'ccccccccccccc',
+    'ccccccccccccc',
+    '.ccwkccwkccc.',
+    '.ccccccccccc.',
+    '..ccccccccc..',
+    '..ccccccccc..',
+    '.ccc.....ccc.',
+    '.cc.......cc.',
+  ];
+  document.getElementById('mascot-big').appendChild(draw(STAR,9));
+  document.getElementById('mascot-mini').appendChild(draw(STAR,4));
+  document.getElementById('mascot-foot').appendChild(draw(STAR,4));
+
+  /* ---------- LCD boot ---------- */
+  const title='PORTFOLIO DE DADOS';
+  let ti=0; const tEl=document.getElementById('lcd-title');
+  const boot=setInterval(()=>{tEl.textContent=title.slice(0,++ti);if(ti>=title.length)clearInterval(boot)},70);
+
+  /* ---------- press start ---------- */
+  const msgs=['Oi! Eu sou o Patrick ✦','Cada baú esconde um projeto!','A Fossa é o Admin, hein...','Bolhas grátis pra você!'];
+  document.getElementById('start-btn').onclick=()=>{
+    document.getElementById('baus').scrollIntoView({behavior:'smooth'});
+    say(msgs[Math.floor(Math.random()*msgs.length)]);
+  };
+  document.getElementById('mascot-big').onclick=()=>say(msgs[Math.floor(Math.random()*msgs.length)]);
+  function say(m){const t=document.getElementById('toast');document.getElementById('toast-msg').textContent=m;
+    t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),3200)}
+
+  /* ---------- contadores ---------- */
+  document.querySelectorAll('.score-value').forEach(el=>{
+    const target=+el.dataset.count;let cur=0;
+    const iv=setInterval(()=>{cur++;el.textContent=String(cur).padStart(2,'0');if(cur>=target)clearInterval(iv)},90);
+  });
+
+  /* ---------- sonar ---------- */
+  const cats=[['Power BI',4,'#8BAC0F'],['Planilhas',3,'#FFD166'],['APIs',3,'#FF7F50'],['Código',2,'#2EC4B6'],['Estudos',2,'#C9B0FF']];
+  const max=4;
+  document.getElementById('sonar').innerHTML=cats.map(([n,v,c])=>`
+    <div class="bar"><b>${v}</b><i style="height:${v/max*100}%;background-color:${c};border-color:rgba(0,0,0,.45)"></i><span>${n}</span></div>`).join('');
+
+  /* ---------- tabs baús ---------- */
+  document.getElementById('tabs').addEventListener('click',e=>{
+    const b=e.target.closest('.tab');if(!b)return;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));
+    const f=b.dataset.f;
+    document.querySelectorAll('.chest').forEach(c=>c.hidden=(f!=='all'&&c.dataset.cat!==f));
+  });
+
+  /* ---------- nav zonas ---------- */
+  document.getElementById('nav').addEventListener('click',e=>{
+    const b=e.target.closest('.zone');if(!b)return;
+    document.querySelectorAll('.zone').forEach(z=>z.classList.toggle('on',z===b));
+    document.querySelector('.hud-path b').textContent=b.textContent.replace(/[0-9.-]+[mk]?m$/,'').trim();
+  });
+
+  /* ---------- profundidade no scroll ---------- */
+  const dval=document.getElementById('depth-val'), dbar=document.getElementById('depth-bar');
+  addEventListener('scroll',()=>{
+    const p=Math.min(1,scrollY/(document.body.scrollHeight-innerHeight));
+    dval.textContent='-'+Math.round(p*10898)+'m';
+    dbar.style.transform=`scaleX(${0.18+p*0.82})`;
+  },{passive:true});
+
+  /* ---------- terminal ---------- */
+  const lines=[
+    '<span class="prompt">ocean-shell:~$</span> ls --projetos --sort=profundidade',
+    '<span class="dim">pipeline-vendas-2025.bi  api-estoque  orcamento.xlsx  rh-headcount.bi ...</span>',
+    '<span class="prompt">ocean-shell:~$</span> git log --oneline --mergulhador=patrick',
+    '<span class="ok">✔ 8 tesouros concluídos</span>  <span class="dim">· 4 em exploração · último mergulho há 3 dias</span>',
+  ];
+  const tb=document.getElementById('term-body');let li=0;
+  function typeLine(){if(li>=lines.length)return;const d=document.createElement('div');tb.appendChild(d);
+    let html=lines[li],i=0;d.innerHTML='';
+    const plain=html;const iv=setInterval(()=>{i+=6;d.innerHTML=plain.slice(0,i);if(i>=plain.length){clearInterval(iv);li++;setTimeout(typeLine,260)}},16)}
+  setTimeout(typeLine,600);
+
+  /* ---------- bolhas ---------- */
+  for(let i=0;i<14;i++){
+    const b=document.createElement('div');b.className='bubble';
+    const s=4+Math.random()*14;b.style.width=b.style.height=s+'px';
+    b.style.left=Math.random()*100+'vw';
+    b.style.animationDuration=(9+Math.random()*14)+'s';
+    b.style.animationDelay=(-Math.random()*20)+'s';
+    document.body.appendChild(b);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Data — Aquário Abissal (sketch)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     PATRICK DATA · Variante B — AQUÁRIO ABISSAL
+     Oceano profundo atmosférico e fluido; pixel art como tempero
+     (mascote, títulos-chave, detalhes) — dados legíveis em 1º plano.
+     ============================================================ */
+  :root{
+    --abyss-0:#06466B; --abyss-1:#03385C; --abyss-2:#012A4A; --abyss-3:#011C35;
+    --glass:rgba(248,250,252,.045); --glass-2:rgba(248,250,252,.07);
+    --stroke:rgba(46,196,182,.28); --stroke-soft:rgba(248,250,252,.10);
+    --ink:#F8FAFC; --ink-dim:#B8CEDF; --ink-faint:#7FA0B8;
+    --teal:#2EC4B6; --coral:#FF7F50; --sand:#F4EBD0;
+    --green:#34d399; --blue:#38bdf8; --amber:#fbbf24; --violet:#a78bfa;
+    --grad:linear-gradient(90deg,var(--teal),var(--coral));
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(1000px 480px at 80% -8%, rgba(46,196,182,.14), transparent 60%),
+      radial-gradient(800px 400px at 12% 20%, rgba(255,127,80,.07), transparent 60%),
+      linear-gradient(180deg,var(--abyss-0) 0%,var(--abyss-1) 34%,var(--abyss-2) 68%,var(--abyss-3) 100%);
+    color:var(--ink); font-size:15px; line-height:1.55; min-height:100vh; overflow-x:hidden;
+  }
+  .rays{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.6;mix-blend-mode:screen;
+    background:
+      linear-gradient(112deg, transparent 40%, rgba(233,246,255,.07) 45%, transparent 52%),
+      linear-gradient(98deg, transparent 58%, rgba(233,246,255,.055) 63%, transparent 70%),
+      linear-gradient(124deg, transparent 20%, rgba(233,246,255,.045) 25%, transparent 32%)}
+  .caustics{position:fixed;inset:0 0 auto 0;height:220px;pointer-events:none;z-index:0;opacity:.35;
+    background:radial-gradient(140px 40px at 15% 30px, rgba(255,255,255,.14), transparent 70%),
+      radial-gradient(180px 46px at 40% 50px, rgba(255,255,255,.10), transparent 70%),
+      radial-gradient(160px 36px at 68% 26px, rgba(255,255,255,.12), transparent 70%),
+      radial-gradient(200px 44px at 90% 56px, rgba(255,255,255,.08), transparent 70%)}
+  .bubble{position:fixed;bottom:-30px;border-radius:50%;z-index:1;pointer-events:none;
+    background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.45), rgba(255,255,255,.05) 60%);
+    border:1px solid rgba(255,255,255,.16);animation:rise linear infinite}
+  @keyframes rise{to{transform:translateY(-112vh) translateX(3vw);opacity:0}}
+  .weed{position:fixed;bottom:0;z-index:1;pointer-events:none;opacity:.7}
+
+  .sprite{display:inline-block;position:relative;overflow:visible;vertical-align:middle;flex:none}
+  .sprite i{display:block;position:absolute}
+  .sprite.bob{animation:bob 3s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+
+  .app{position:relative;z-index:2;display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  @media (max-width:960px){.app{grid-template-columns:1fr}}
+
+  /* ============ RAIL LATERAL = LINHA DE PROFUNDIDADE ============ */
+  .rail{position:sticky;top:0;height:100vh;padding:20px 14px;display:flex;flex-direction:column;gap:6px;
+    background:rgba(1,22,40,.55);backdrop-filter:blur(10px);border-right:1px solid var(--stroke-soft)}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 16px}
+  .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(140deg,rgba(46,196,182,.2),rgba(255,127,80,.2));border:1px solid var(--stroke)}
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:-.2px}
+  .brand-name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand-sub{font-size:11.5px;color:var(--ink-faint);margin-top:1px}
+  .rail-line{position:absolute;left:26px;top:150px;bottom:150px;width:2px;
+    background:linear-gradient(180deg,var(--teal),var(--coral));opacity:.35;border-radius:2px}
+  .rail nav{position:relative;flex:1}
+  .nav-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    padding:9px 10px;border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;
+    color:var(--ink-dim);font-family:'Inter';font-size:13.5px;font-weight:500}
+  .nav-item:hover{background:var(--glass);color:var(--ink)}
+  .nav-item.on{background:var(--glass-2);border-color:var(--stroke);color:var(--ink)}
+  .nav-item .dep{margin-left:auto;font-size:10.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+  .nav-item.on .dep{color:var(--teal)}
+  .nav-dot{position:relative;width:9px;height:9px;flex:none}
+  .nav-dot::before{content:"";position:absolute;inset:1.5px;border-radius:50%;background:#3d6a8a;transition:.2s}
+  .nav-item.on .nav-dot::before{background:var(--teal);box-shadow:0 0 10px rgba(46,196,182,.8)}
+  .nav-item.on .nav-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid rgba(46,196,182,.4)}
+  .rail-sec{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);padding:16px 8px 6px}
+  .rail-foot{border-top:1px solid var(--stroke-soft);padding-top:12px}
+  .nav-admin:hover{color:#FFB3A0}
+  .nav-admin .nav-dot::before{background:#a14b3a}
+
+  main{min-width:0}
+  /* ============ HEADER ============ */
+  .top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;padding:12px 22px;
+    background:rgba(2,24,44,.72);backdrop-filter:blur(12px)}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--grad);opacity:.8}
+  .crumb{display:flex;align-items:center;gap:8px;color:var(--ink-faint);font-size:13.5px}
+  .crumb b{color:var(--ink);font-weight:600}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    background:var(--glass);border:1px solid var(--stroke-soft);color:var(--ink-faint);font-size:13.5px;min-width:220px}
+  .search input{background:transparent;border:0;outline:0;color:var(--ink);font:inherit;width:100%}
+  .search input::placeholder{color:var(--ink-faint)}
+  .chip-user{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+    color:#9BF0E6;background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.35)}
+
+  .content{padding:26px 26px 10px;max-width:1160px}
+
+  /* ============ HERO ============ */
+  .hero{position:relative;border-radius:24px;padding:30px 32px;margin-bottom:22px;overflow:hidden;
+    background:linear-gradient(120deg, rgba(46,196,182,.10), rgba(255,127,80,.07) 60%, transparent);
+    border:1px solid var(--stroke);backdrop-filter:blur(6px)}
+  .hero::before{content:"";position:absolute;right:-60px;top:-80px;width:300px;height:300px;border-radius:50%;
+    background:radial-gradient(circle, rgba(46,196,182,.16), transparent 65%)}
+  .hero-mascot{position:absolute;right:34px;bottom:22px;display:flex;align-items:flex-end;gap:12px}
+  .hero-say{font-family:'VT323',monospace;font-size:17px;color:var(--ink-dim);background:rgba(1,22,40,.7);
+    border:1px solid var(--stroke-soft);border-radius:12px;padding:8px 12px;max-width:230px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.12em;
+    text-transform:uppercase;color:#8FE8DF;padding:6px 12px;border-radius:999px;
+    background:rgba(46,196,182,.10);border:1px solid rgba(46,196,182,.3)}
+  .eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 rgba(46,196,182,.6);animation:pulse 2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(46,196,182,0)}100%{box-shadow:0 0 0 0 rgba(46,196,182,0)}}
+  h1{font-family:'Press Start 2P';font-size:24px;line-height:1.55;margin:16px 0 14px;max-width:30ch;
+    text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  h1 .tl{color:var(--teal)} h1 .co{color:var(--coral)}
+  .hero p.lead{color:var(--ink-dim);max-width:60ch;font-size:15.5px}
+  .term-line{font-family:'VT323',monospace;font-size:18px;color:var(--teal);margin:16px 0 4px}
+  .term-line .dim{color:var(--ink-faint)}
+  .term-line .cursor{display:inline-block;width:9px;height:15px;background:var(--teal);vertical-align:-2px;animation:blink 1.1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .cta{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:11px 20px;border-radius:14px;cursor:pointer;
+    font-weight:600;font-size:14px;border:1px solid transparent;transition:.15s}
+  .btn-primary{color:#012A4A;background:linear-gradient(120deg,var(--teal),#4FD8C9);
+    box-shadow:0 8px 24px -8px rgba(46,196,182,.55)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(46,196,182,.7)}
+  .btn-ghost{color:var(--ink);background:var(--glass);border-color:var(--stroke-soft)}
+  .btn-ghost:hover{border-color:var(--stroke);background:var(--glass-2)}
+
+  /* ============ KPI ============ */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{position:relative;padding:18px;border-radius:18px;background:var(--glass);border:1px solid var(--stroke-soft);
+    backdrop-filter:blur(8px);transition:.15s;overflow:hidden}
+  .kpi:hover{transform:translateY(-3px);border-color:var(--stroke);background:var(--glass-2)}
+  .kpi::after{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;background:var(--grad);opacity:0;transition:.2s}
+  .kpi:hover::after{opacity:1}
+  .kpi-top{display:flex;align-items:center;justify-content:space-between}
+  .kpi-label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+  .kpi-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;
+    background:rgba(46,196,182,.1);border:1px solid rgba(46,196,182,.25)}
+  .kpi-value{font-family:'Press Start 2P';font-size:22px;margin-top:14px;color:var(--ink)}
+  .kpi-hint{font-size:12px;color:var(--ink-faint);margin-top:8px}
+  .kpi-hint b{color:var(--green);font-weight:600}
+
+  /* ============ GRÁFICOS ============ */
+  .duo{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:22px}
+  @media (max-width:1000px){.duo{grid-template-columns:1fr}}
+  .panel{border-radius:20px;border:1px solid var(--stroke-soft);background:var(--glass);backdrop-filter:blur(8px);padding:20px}
+  .panel-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+  .panel-head h3{font-size:14.5px;font-weight:600}
+  .panel-head .px{font-family:'Press Start 2P';font-size:8px;color:var(--teal);letter-spacing:1px}
+  .panel-sub{font-size:12.5px;color:var(--ink-faint)}
+  .chart{display:flex;align-items:flex-end;gap:14px;height:180px;margin-top:18px;padding-bottom:4px;
+    border-bottom:1px solid var(--stroke-soft)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;height:100%;cursor:pointer}
+  .bar i{width:100%;max-width:44px;border-radius:8px 8px 3px 3px;transition:.18s;position:relative;
+    background:linear-gradient(180deg,rgba(46,196,182,.95),rgba(46,196,182,.35))}
+  .bar i::after{content:"";position:absolute;inset:0;top:2px;border-radius:8px 8px 2px 2px;opacity:0;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.12) 0 2px, transparent 2px 5px)}
+  .bar:hover i{filter:brightness(1.15)}
+  .bar:hover i::after{opacity:1}
+  .bar b{font-family:'Press Start 2P';font-size:9px;color:var(--ink-dim)}
+  .bar span{font-size:11.5px;color:var(--ink-faint)}
+  .donut-wrap{display:flex;align-items:center;gap:18px;margin-top:16px}
+  .donut{width:130px;height:130px;border-radius:50%;flex:none;position:relative;
+    background:conic-gradient(var(--green) 0 57%, var(--blue) 57% 86%, var(--amber) 86% 93%, var(--violet) 93% 100%)}
+  .donut::after{content:"14";position:absolute;inset:18px;border-radius:50%;background:#062B47;
+    display:grid;place-items:center;font-family:'Press Start 2P';font-size:16px;color:var(--ink)}
+  .legend{display:grid;gap:9px;flex:1}
+  .legend-row{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-dim)}
+  .legend-row .chip{width:10px;height:10px;border-radius:3px}
+  .legend-row .val{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* ============ PROJETOS ============ */
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin:8px 0 16px}
+  .sec-head h2{font-family:'Press Start 2P';font-size:13px;color:var(--ink);letter-spacing:.5px}
+  .sec-head .sub{font-size:13px;color:var(--ink-faint)}
+  .tabs{margin-left:auto;display:flex;gap:6px}
+  .tab{padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;
+    color:var(--ink-dim);background:transparent;border:1px solid var(--stroke-soft)}
+  .tab:hover{border-color:var(--stroke)}
+  .tab.on{color:#012A4A;background:var(--teal);border-color:transparent}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .pcard{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;transition:.18s;
+    background:var(--glass);border:1px solid var(--stroke-soft);backdrop-filter:blur(8px)}
+  .pcard:hover{transform:translateY(-4px);border-color:rgba(46,196,182,.55);
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.6), 0 0 0 1px rgba(46,196,182,.15)}
+  .pcard-cover{position:relative;height:86px;display:flex;align-items:center;padding:0 18px;gap:12px;overflow:hidden}
+  .pcard-cover .icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;
+    background:rgba(1,22,40,.55);border:1px solid var(--stroke)}
+  .pcard-cover .cat{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  .cover-wave{position:absolute;left:0;right:0;bottom:-1px;height:14px;
+    background:radial-gradient(12px 8px at 8px -2px, transparent 7px, rgba(1,42,74,.9) 8px) repeat-x;background-size:16px 14px;opacity:.9}
+  .pcard-cover.c-teal{background:linear-gradient(120deg, rgba(46,196,182,.22), transparent 70%)}
+  .pcard-cover.c-coral{background:linear-gradient(120deg, rgba(255,127,80,.22), transparent 70%)}
+  .pcard-cover.c-gold{background:linear-gradient(120deg, rgba(255,209,102,.20), transparent 70%)}
+  .pcard-body{padding:14px 16px 16px}
+  .pcard h3{font-size:15px;font-weight:650;letter-spacing:-.1px}
+  .pcard p{font-size:13px;color:var(--ink-dim);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tech{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+  .tech span{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;color:#BDE9E3;
+    background:rgba(46,196,182,.08);border:1px solid rgba(46,196,182,.22)}
+  .pcard-foot{display:flex;align-items:center;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid var(--stroke-soft)}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .badge.done{color:#86efac;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3)}
+  .badge.wip{color:#7dd3fc;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3)}
+  .badge.plan{color:#c4b5fd;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3)}
+  .pcard-foot .when{margin-left:auto;font-size:11.5px;color:var(--ink-faint)}
+  .seal{position:absolute;top:12px;right:12px;z-index:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+  .bubtrail{position:absolute;right:16px;bottom:10px;display:flex;gap:4px;opacity:0;transition:.2s}
+  .pcard:hover .bubtrail{opacity:1}
+  .bubtrail i{width:6px;height:6px;border-radius:50%;background:rgba(46,196,182,.5);animation:bt 1.4s ease-in-out infinite}
+  .bubtrail i:nth-child(2){animation-delay:.2s;height:9px;width:9px}
+  .bubtrail i:nth-child(3){animation-delay:.4s}
+  @keyframes bt{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+  /* ============ TERMINAL ATIVIDADES ============ */
+  .term{margin-top:22px;border-radius:18px;overflow:hidden;border:1px solid var(--stroke-soft);
+    background:rgba(1,16,30,.8);backdrop-filter:blur(8px)}
+  .term-bar{display:flex;align-items:center;gap:8px;padding:11px 16px;background:rgba(248,250,252,.04);border-bottom:1px solid var(--stroke-soft)}
+  .term-bar .b{width:11px;height:11px;border-radius:50%}
+  .term-title{margin-left:6px;font-family:'VT323',monospace;font-size:16px;color:var(--ink-faint)}
+  .term-body{padding:16px 18px;font-family:'VT323',monospace;font-size:19px;line-height:1.55;color:var(--sand)}
+  .term-body .prompt{color:var(--teal)}
+  .term-body .dim{color:var(--ink-faint)}
+  .term-body .ok{color:#86efac}
+  .term-body .coral{color:var(--coral)}
+
+  /* ============ FOOTER ============ */
+  .foot{margin-top:30px;padding:26px 26px 100px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    border-top:1px solid var(--stroke-soft)}
+  .foot .grad-line{position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--grad);opacity:.6}
+  .foot-name{font-weight:700;font-size:14px}
+  .foot-name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .foot-sub{font-size:12px;color:var(--ink-faint)}
+  .foot-links{margin-left:auto;display:flex;gap:16px}
+  .foot-links a{color:var(--ink-dim);text-decoration:none;font-size:13.5px;font-weight:500;
+    border-bottom:1.5px solid transparent}
+  .foot-links a:hover{color:var(--teal);border-color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="rays"></div><div class="caustics"></div>
+<svg class="weed" width="260" height="100" viewBox="0 0 260 100" fill="none">
+  <path d="M24 100 C 20 66, 34 54, 26 20" stroke="#0B4A66" stroke-width="8" stroke-linecap="round"/>
+  <path d="M70 100 C 78 62, 60 50, 72 10" stroke="#0D5678" stroke-width="8" stroke-linecap="round"/>
+  <path d="M126 100 C 120 68, 134 58, 126 28" stroke="#0A4058" stroke-width="8" stroke-linecap="round"/>
+  <path d="M230 100 C 236 64, 220 54, 230 16" stroke="#0D5678" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="176" cy="88" r="7" fill="#0F5E80"/>
+  <circle cx="192" cy="94" r="5" fill="#0B4A66"/>
+</svg>
+
+<div class="app">
+  <!-- ================= RAIL ================= -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark" style="display:grid;place-items:center;overflow:visible"><span id="mascot-mini"></span></div>
+      <div>
+        <div class="brand-name">Patrick<b>Data</b></div>
+        <div class="brand-sub">portfólio de dados · Patrick Estrela</div>
+      </div>
+    </div>
+    <div class="rail-line"></div>
+    <nav>
+      <button class="nav-item on"><span class="nav-dot"></span> Painel <span class="dep">0m</span></button>
+      <button class="nav-item"><span class="nav-dot"></span> Projetos <span class="dep">-200m</span></button>
+      <button class="nav-item"><span class="nav-dot"></span> Destaques <span class="dep">-900m</span></button>
+      <div class="rail-sec">Zonas</div>
+      <button class="nav-item"><span class="nav-dot"></span> Power BI <span class="dep">-40m</span></button>
+      <button class="nav-item"><span class="nav-dot"></span> Planilhas <span class="dep">-120m</span></button>
+      <button class="nav-item"><span class="nav-dot"></span> APIs <span class="dep">-300m</span></button>
+      <button class="nav-item"><span class="nav-dot"></span> Código <span class="dep">-5.0km</span></button>
+      <button class="nav-item"><span class="nav-dot"></span> Estudos <span class="dep">-8.0km</span></button>
+    </nav>
+    <div class="rail-foot">
+      <button class="nav-item nav-admin"><span class="nav-dot"></span> Fossa · Admin</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ================= HEADER ================= -->
+    <header class="top">
+      <div class="crumb">PatrickData ▸ <b>Painel</b></div>
+      <div class="search">⌕ <input placeholder="Sondar projetos, tags, tecnologias..."></div>
+      <span class="chip-user">● submerso</span>
+    </header>
+
+    <div class="content">
+      <!-- ================= HERO ================= -->
+      <section class="hero">
+        <span class="eyebrow"><span class="pulse"></span> Hub interativo de projetos</span>
+        <h1>PORTFÓLIO DE <span class="tl">DADOS</span> DO <span class="co">FUNDO DO MAR</span></h1>
+        <p class="lead">Dashboards, planilhas, APIs, código e estudos — uma coleção que vai além da apresentação:
+          cada projeto pode ser aberto, usado e testado por quem visita.</p>
+        <div class="term-line"><span class="prompt">ocean-shell — patrick@bikini-bottom:~$</span> <span class="dim">mergulhar --modo=explorar</span><span class="cursor"></span></div>
+        <div class="cta">
+          <button class="btn btn-primary" onclick="document.getElementById('grid').scrollIntoView({behavior:'smooth'})">Explorar projetos ↓</button>
+          <button class="btn btn-ghost">Dashboards Power BI</button>
+        </div>
+        <div class="hero-mascot">
+          <div class="hero-say">"Bem-vindo ao meu aquário! Escolha um tesouro."</div>
+          <span id="mascot-hero" class="bob"></span>
+        </div>
+      </section>
+
+      <!-- ================= KPI ================= -->
+      <section class="kpis">
+        <div class="kpi"><div class="kpi-top"><span class="kpi-label">Projetos</span><span class="kpi-ico">🗂</span></div>
+          <div class="kpi-value" data-count="14">0</div><div class="kpi-hint"><b>+2</b> neste mês</div></div>
+        <div class="kpi"><div class="kpi-top"><span class="kpi-label">Concluídos</span><span class="kpi-ico" style="background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3)">✔</span></div>
+          <div class="kpi-value" data-count="8">0</div><div class="kpi-hint">57% da coleção</div></div>
+        <div class="kpi"><div class="kpi-top"><span class="kpi-label">Em andamento</span><span class="kpi-ico" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.3)">▶</span></div>
+          <div class="kpi-value" data-count="4">0</div><div class="kpi-hint">mergulho em curso</div></div>
+        <div class="kpi"><div class="kpi-top"><span class="kpi-label">Em destaque</span><span class="kpi-ico" style="background:rgba(255,209,102,.1);border-color:rgba(255,209,102,.3)">★</span></div>
+          <div class="kpi-value" data-count="3">0</div><div class="kpi-hint">tesouros raros</div></div>
+      </section>
+
+      <!-- ================= CHARTS ================= -->
+      <section class="duo">
+        <div class="panel">
+          <div class="panel-head"><h3>Distribuição por categoria</h3><span class="px">SONAR</span></div>
+          <div class="panel-sub">Retornos do fundo — projetos por área de atuação</div>
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Status da expedição</h3><span class="px" style="color:var(--coral)">RADAR</span></div>
+          <div class="panel-sub">Ciclo de vida da coleção</div>
+          <div class="donut-wrap">
+            <div class="donut"></div>
+            <div class="legend">
+              <div class="legend-row"><span class="chip" style="background:var(--green)"></span> Concluídos <span class="val">8</span></div>
+              <div class="legend-row"><span class="chip" style="background:var(--blue)"></span> Em andamento <span class="val">4</span></div>
+              <div class="legend-row"><span class="chip" style="background:var(--amber)"></span> Pausados <span class="val">1</span></div>
+              <div class="legend-row"><span class="chip" style="background:var(--violet)"></span> Planejados <span class="val">1</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PROJETOS ================= -->
+      <section>
+        <div class="sec-head">
+          <h2>TESOUROS</h2><span class="sub">coletados no fundo do mar</span>
+          <div class="tabs" id="tabs">
+            <button class="tab on" data-f="all">Todos</button>
+            <button class="tab" data-f="powerbi">Power BI</button>
+            <button class="tab" data-f="api">APIs</button>
+            <button class="tab" data-f="plan">Planilhas</button>
+          </div>
+        </div>
+        <div class="grid" id="grid">
+          <article class="pcard" data-cat="powerbi">
+            <svg class="seal" width="22" height="22" viewBox="0 0 22 22"><path d="M11 1 L13.5 8 L21 8 L15 12.5 L17.2 20 L11 15.5 L4.8 20 L7 12.5 L1 8 L8.5 8 Z" fill="#F4EBD0" stroke="#8a6a1f" stroke-width="1"/></svg>
+            <div class="pcard-cover c-teal">
+              <span class="icon">📊</span>
+              <span class="cat">Power BI</span>
+              <div class="cover-wave"></div>
+            </div>
+            <div class="pcard-body">
+              <h3>Pipeline de Vendas 2025</h3>
+              <p>Dashboard executivo com DAX, atualização automática e metas por região.</p>
+              <div class="tech"><span>DAX</span><span>Power Query</span><span>SQL</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="when">há 3 dias</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="api">
+            <div class="pcard-cover c-coral">
+              <span class="icon">🔌</span>
+              <span class="cat">APIs</span>
+              <div class="cover-wave"></div>
+            </div>
+            <div class="pcard-body">
+              <h3>API de Estoque</h3>
+              <p>REST API com Spring Boot, autenticação JWT e testes automatizados.</p>
+              <div class="tech"><span>Spring Boot</span><span>JWT</span><span>PostgreSQL</span></div>
+              <div class="pcard-foot"><span class="badge wip">● Em andamento</span><span class="when">hoje</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="plan">
+            <div class="pcard-cover c-gold">
+              <span class="icon">📗</span>
+              <span class="cat">Planilhas</span>
+              <div class="cover-wave"></div>
+            </div>
+            <div class="pcard-body">
+              <h3>Orçamento Familiar Interativo</h3>
+              <p>Controle financeiro com validação de dados e gráficos dinâmicos.</p>
+              <div class="tech"><span>Excel</span><span>Tabelas dinâmicas</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="when">há 1 sem</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="powerbi" hidden>
+            <div class="pcard-cover c-teal">
+              <span class="icon">👥</span>
+              <span class="cat">Power BI</span>
+              <div class="cover-wave"></div>
+            </div>
+            <div class="pcard-body">
+              <h3>RH · Headcount Analytics</h3>
+              <p>Monitoramento de admissões, desligamentos e turnover por trimestre.</p>
+              <div class="tech"><span>DAX</span><span>Star Schema</span></div>
+              <div class="pcard-foot"><span class="badge plan">● Planejado</span><span class="when">há 2 sem</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="api" hidden>
+            <div class="pcard-cover c-coral">
+              <span class="icon">📦</span>
+              <span class="cat">APIs</span>
+              <div class="cover-wave"></div>
+            </div>
+            <div class="pcard-body">
+              <h3>Integração Correios RFID</h3>
+              <p>Processamento de leituras de radiofrequência em Java 21.</p>
+              <div class="tech"><span>Java 21</span><span>Kafka</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="when">há 1 mês</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="plan" hidden>
+            <div class="pcard-cover c-gold">
+              <span class="icon">🏷️</span>
+              <span class="cat">Planilhas</span>
+              <div class="cover-wave"></div>
+            </div>
+            <div class="pcard-body">
+              <h3>Estoque & Requisições</h3>
+              <p>Controle de entrada/saída com alertas de ponto de ressuprimento.</p>
+              <div class="tech"><span>Excel</span><span>VBA</span></div>
+              <div class="pcard-foot"><span class="badge wip">● Em andamento</span><span class="when">há 2 dias</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= ATIVIDADES ================= -->
+      <section class="term">
+        <div class="term-bar">
+          <span class="b" style="background:#FF5F56"></span><span class="b" style="background:#FFBD2E"></span><span class="b" style="background:#27C93F"></span>
+          <span class="term-title">ocean-shell — patrick@bikini-bottom: registro de atividades</span>
+        </div>
+        <div class="term-body" id="term-body"></div>
+      </section>
+    </div>
+
+    <footer class="foot" style="position:relative">
+      <span id="mascot-foot"></span>
+      <div>
+        <div class="foot-name">Feito por Patrick da Silva Almeida — <b>PatrickData</b></div>
+        <div class="foot-sub">© 2026 · Conectado aos universos PatrickStarCode e 8bits Portfólio</div>
+      </div>
+      <div class="foot-links">
+        <a href="https://patrickstarcode.vercel.app/" target="_blank">↗ PatrickStarCode</a>
+        <a href="https://8bits-portifolio.vercel.app/" target="_blank">↗ 8bits Portfólio</a>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+  /* ---------- sprite pixel (box-shadow) ---------- */
+  const PAL={c:'#FF7F50',d:'#B23A16',w:'#FFFFFF',k:'#0B1E2E'};
+  function draw(map,scale,pal=PAL){
+    const s=scale, box=[];
+    map.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+      const col=pal[ch]; if(!col) return;
+      box.push(`${(x+1)*s}px ${(y+1)*s}px 0 0 ${col}`);
+    })});
+    const d=document.createElement('i');
+    d.style.boxShadow=box.join(',');
+    const w=Math.max(...map.map(r=>r.length)), h=map.length;
+    const wrap=document.createElement('span');
+    wrap.className='sprite';wrap.style.width=(w*s)+'px';wrap.style.height=(h*s)+'px';
+    d.style.width=s+'px';d.style.height=s+'px';d.style.left=(-s)+'px';d.style.top=(-s)+'px';
+    wrap.appendChild(d);return wrap;
+  }
+  const STAR=[
+    '......c......',
+    '......c......',
+    '.....ccc.....',
+    'c....ccc....c',
+    'cc..ccccc..cc',
+    'ccccccccccccc',
+    'ccccccccccccc',
+    '.ccwkccwkccc.',
+    '.ccccccccccc.',
+    '..ccccccccc..',
+    '..ccccccccc..',
+    '.ccc.....ccc.',
+    '.cc.......cc.',
+  ];
+  document.getElementById('mascot-hero').appendChild(draw(STAR,7));
+  document.getElementById('mascot-mini').appendChild(draw(STAR,3));
+  document.getElementById('mascot-foot').appendChild(draw(STAR,3));
+
+  /* ---------- contadores ---------- */
+  document.querySelectorAll('.kpi-value').forEach(el=>{
+    const target=+el.dataset.count;let cur=0;
+    const iv=setInterval(()=>{cur++;el.textContent=String(cur).padStart(2,'0');if(cur>=target)clearInterval(iv)},90);
+  });
+
+  /* ---------- chart ---------- */
+  const cats=[['Power BI',4,'var(--teal)'],['Planilhas',3,'var(--coral)'],['APIs',3,'#5AB0E8'],['Código',2,'#9BF0E6'],['Estudos',2,'#C9B0FF']];
+  document.getElementById('chart').innerHTML=cats.map(([n,v,c])=>`
+    <div class="bar"><b>${v}</b><i style="height:${v/4*100}%;background:linear-gradient(180deg,${c},${c}55)"></i><span>${n}</span></div>`).join('');
+
+  /* ---------- tabs ---------- */
+  document.getElementById('tabs').addEventListener('click',e=>{
+    const b=e.target.closest('.tab');if(!b)return;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));
+    const f=b.dataset.f;
+    document.querySelectorAll('.pcard').forEach(c=>c.hidden=(f!=='all'&&c.dataset.cat!==f));
+  });
+
+  /* ---------- nav ---------- */
+  document.querySelectorAll('.rail .nav-item').forEach(n=>n.addEventListener('click',()=>{
+    document.querySelectorAll('.rail .nav-item').forEach(x=>x.classList.toggle('on',x===n));
+    document.querySelector('.crumb b').textContent=n.textContent.replace(/-[0-9.]+[mk]?m/,'').trim();
+  }));
+
+  /* ---------- terminal ---------- */
+  const lines=[
+    '<span class="prompt">$</span> ocean-shell --list=projetos',
+    '<span class="dim">pipeline-vendas-2025.bi  api-estoque  orcamento.xlsx  rh-headcount.bi ...</span>',
+    '<span class="prompt">$</span> status --expedicao',
+    '<span class="ok">✔ 8 tesouros concluídos</span> · <span class="coral">4 em exploração</span> · <span class="dim">último mergulho há 3 dias</span>',
+  ];
+  const tb=document.getElementById('term-body');let li=0;
+  function typeLine(){if(li>=lines.length)return;const d=document.createElement('div');tb.appendChild(d);
+    let i=0;const html=lines[li];
+    const iv=setInterval(()=>{i+=6;d.innerHTML=html.slice(0,i);if(i>=html.length){clearInterval(iv);li++;setTimeout(typeLine,280)}},16)}
+  setTimeout(typeLine,500);
+
+  /* ---------- bolhas ---------- */
+  for(let i=0;i<12;i++){
+    const b=document.createElement('div');b.className='bubble';
+    const s=4+Math.random()*12;b.style.width=b.style.height=s+'px';
+    b.style.left=Math.random()*100+'vw';
+    b.style.animationDuration=(10+Math.random()*16)+'s';
+    b.style.animationDelay=(-Math.random()*20)+'s';
+    document.body.appendChild(b);
+  }
+</script>
+</body>
+</html>
