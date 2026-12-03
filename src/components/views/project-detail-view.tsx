@@ -70,7 +70,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     let active = true
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     setError(null)
     Promise.all([api.project(projectId), api.session()])
@@ -96,15 +95,15 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {/* Back */}
       <button
         onClick={() => go({ name: 'projects', category: project.category.slug })}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        className="back mb-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Voltar para {project.category.name}
       </button>
 
       {/* Header / cover */}
-      <Card className="mb-6 overflow-hidden border-border/60 bg-card/40 p-0">
-        <div className="relative flex flex-col gap-4 overflow-hidden bg-gradient-to-br from-primary/10 via-card to-sky-500/5 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+      <Card className="phero mb-6 overflow-hidden border-border/60 bg-card/40 p-0 glass-card">
+        <div className="phero-top flex flex-col gap-4 overflow-hidden bg-gradient-to-br from-primary/10 via-card to-sky-500/5 p-6 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="absolute inset-0 bg-grid opacity-20" />
           <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
           <div className="relative flex items-start gap-4">
@@ -156,7 +155,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         </div>
 
         {/* Meta bar */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/60 px-6 py-3 text-xs">
+        <div className="pmeta flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/60 px-6 py-3 text-xs">
           <StatusBadge status={project.status} />
           <ComplexityBadge complexity={project.complexity} />
           <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -172,7 +171,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
       {/* Confidential notice */}
       {project.isConfidential && (
-        <Card className="mb-6 border-rose-500/30 bg-rose-500/5 p-4">
+        <Card className="confid mb-6 border-rose-500/30 bg-rose-500/5 p-4 glass-card">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-400 dark:text-rose-300">
               <Lock className="h-4 w-4" />
@@ -193,7 +192,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/30 p-1">
+        <TabsList className="utabs mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/30 p-1">
           <TabsTrigger value="overview" className="gap-1.5 text-xs">Visão geral</TabsTrigger>
           <TabsTrigger value="interactive" className="gap-1.5 text-xs">{tabLabel}</TabsTrigger>
           <TabsTrigger value="tech" className="gap-1.5 text-xs">Tecnologias</TabsTrigger>
@@ -308,7 +307,7 @@ function Section({
     emerald: 'text-emerald-400 bg-emerald-500/10',
   }
   return (
-    <Card className="border-border/60 bg-card/40 p-5">
+    <Card className="card border-border/60 bg-card/40 p-5 glass-card">
       <div className="mb-3 flex items-center gap-2">
         <div className={`flex h-7 w-7 items-center justify-center rounded-md ${accentMap[accent]}`}>
           <Icon className="h-3.5 w-3.5" />

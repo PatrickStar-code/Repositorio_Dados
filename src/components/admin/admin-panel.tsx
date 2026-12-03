@@ -123,12 +123,12 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
       {/* Header */}
-      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="admin-head mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-foreground md:text-2xl">
             Painel administrativo
           </h1>
-          <p className="text-sm text-muted-foreground">Gerencie projetos, categorias, tecnologias e tags.</p>
+          <p className="text-sm text-muted-foreground">Gerencie projetos, categorias, tecnologias e tags da plataforma.</p>
         </div>
         <div className="flex gap-2">
           <Button onClick={() => setEditing({ id: null, open: true })} className="gap-2">
@@ -141,7 +141,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-4 flex h-auto w-full flex-wrap gap-1 bg-muted/30 p-1">
+        <TabsList className="utabs mb-4 flex h-auto w-full flex-wrap gap-1 bg-muted/30 p-1">
           <TabsTrigger value="projects" className="gap-1.5 text-xs">
             <FolderKanban className="h-3.5 w-3.5" /> Projetos ({projects.length})
           </TabsTrigger>
@@ -158,7 +158,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
         {/* Projects tab */}
         <TabsContent value="projects" className="mt-0">
-          <Card className="overflow-hidden border-border/60 bg-card/40">
+          <Card className="overflow-hidden border-border/60 bg-card/40 glass-card">
             <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full text-sm">
                 <thead className="border-b border-border/60 bg-muted/30">
@@ -323,7 +323,7 @@ function SimpleManager({
 
   return (
     <div className="space-y-4">
-      <Card className="border-border/60 bg-card/40 p-4">
+      <Card className="border-border/60 bg-card/40 p-4 glass-card">
         <form onSubmit={submit} className="flex gap-2">
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Nova ${title.slice(0, -1).toLowerCase()}...`} className="h-9" />
           <Button type="submit" disabled={adding} className="gap-2">
@@ -336,7 +336,7 @@ function SimpleManager({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           return (
-            <Card key={item.id} className="flex items-center justify-between border-border/60 bg-card/40 p-3">
+            <Card key={item.id} className="flex items-center justify-between border-border/60 bg-card/40 p-3 glass-card">
               <div className="flex min-w-0 items-center gap-2">
                 {item.iconName ? (
                   <CategoryIcon name={item.iconName} className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -56,9 +56,9 @@ export function ProjectCardItem({ project, compact = false }: { project: Project
           </p>
         </div>
 
-        {!compact && project.technologies.length > 0 && (
+        {!compact && project.technologies?.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {project.technologies.slice(0, 4).map((t) => (
+            {project.technologies?.slice(0, 4).map((t) => (
               <TechBadge key={t.id} name={t.name} color={t.color} />
             ))}
             {project.technologies.length > 4 && (

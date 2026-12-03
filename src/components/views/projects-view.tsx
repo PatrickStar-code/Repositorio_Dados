@@ -6,7 +6,6 @@ import { api } from '@/lib/api-client'
 import type { ProjectCard, Category, Technology } from '@/lib/types'
 import { ProjectCardItem } from '@/components/shared/project-card'
 import { LoadingState, ErrorState, EmptyState } from '@/components/shared/states'
-import { categoryIcon } from '@/lib/constants'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -20,6 +19,17 @@ const STATUS_OPTIONS = [
   { value: 'paused', label: 'Pausados' },
   { value: 'planned', label: 'Planejados' },
 ]
+
+function Chip({ children, onRemove }: { children: React.ReactNode; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-primary">
+      {children}
+      <button onClick={onRemove} className="rounded-full hover:bg-primary/20" aria-label="Remover filtro">
+        <X className="h-3 w-3" />
+      </button>
+    </span>
+  )
+}
 
 export function ProjectsView() {
   const { view, go } = useNav()
@@ -109,7 +119,7 @@ export function ProjectsView() {
       </div>
 
       {/* Filter bar */}
-      <Card className="mb-6 border-border/60 bg-card/40 p-3">
+      <Card className="filterbar mb-6 border-border/60 bg-card/40 p-3 glass-card">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <form onSubmit={onSearchSubmit} className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -174,7 +184,7 @@ export function ProjectsView() {
 
       {/* Active filter chips */}
       {activeFilterCount > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+        <div className="chips mb-4 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted-foreground">Filtros ativos:</span>
           {category !== 'all' && (
             <Chip onRemove={() => updateFilter('category', 'all')}>
@@ -197,7 +207,7 @@ export function ProjectsView() {
 
       {/* Results count */}
       {!loading && !error && (
-        <div className="mb-4 text-xs text-muted-foreground">
+        <div className="count-note mb-4 text-xs text-muted-foreground">
           {projects.length} projeto{projects.length !== 1 ? 's' : ''} encontrado{projects.length !== 1 ? 's' : ''}
         </div>
       )}
@@ -221,16 +231,5 @@ export function ProjectsView() {
         </div>
       )}
     </div>
-  )
-}
-
-function Chip({ children, onRemove }: { children: React.ReactNode; onRemove: () => void }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-primary">
-      {children}
-      <button onClick={onRemove} className="rounded-full hover:bg-primary/20" aria-label="Remover filtro">
-        <X className="h-3 w-3" />
-      </button>
-    </span>
   )
 }

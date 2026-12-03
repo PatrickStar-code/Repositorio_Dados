@@ -47,9 +47,9 @@ export async function GET() {
 
   // Top technologies
   const techList = technologies
-    .map((t) => ({ id: t.id, name: t.name, slug: t.slug, color: t.color, count: t._count.projects }))
-    .filter((t) => t.count > 0)
-    .sort((a, b) => b.count - a.count)
+    .map((t) => ({ id: t.id, name: t.name, slug: t.slug, color: t.color, projectCount: t._count.projects }))
+    .filter((t) => t.projectCount > 0)
+    .sort((a, b) => b.projectCount - a.projectCount)
     .slice(0, 8)
 
   // Status distribution for chart

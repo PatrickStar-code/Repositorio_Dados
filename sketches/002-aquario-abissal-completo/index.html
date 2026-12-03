@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrick Data — Aquário Abissal v2 (protótipo completo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     PATRICK DATA · Aquário Abissal v2
+     Design único aprovado (002) estendido para cobrir TODAS as
+     features do repositório: painel, projetos, detalhe do projeto
+     (planilha / power bi / api / código / materiais), login admin
+     e painel administrativo com formulário completo.
+     ============================================================ */
+  :root{
+    --abyss-0:#06466B; --abyss-1:#03385C; --abyss-2:#012A4A; --abyss-3:#011C35;
+    --glass:rgba(248,250,252,.045); --glass-2:rgba(248,250,252,.075);
+    --stroke:rgba(46,196,182,.28); --stroke-soft:rgba(248,250,252,.10);
+    --ink:#F8FAFC; --ink-dim:#B8CEDF; --ink-faint:#7FA0B8;
+    --teal:#2EC4B6; --coral:#FF7F50; --sand:#F4EBD0;
+    --green:#34d399; --blue:#38bdf8; --amber:#fbbf24; --violet:#a78bfa; --rose:#fb7185;
+    --grad:linear-gradient(90deg,var(--teal),var(--coral));
+    --mono:'VT323',ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:
+      radial-gradient(1000px 480px at 80% -8%, rgba(46,196,182,.14), transparent 60%),
+      radial-gradient(800px 400px at 12% 20%, rgba(255,127,80,.07), transparent 60%),
+      linear-gradient(180deg,var(--abyss-0) 0%,var(--abyss-1) 34%,var(--abyss-2) 68%,var(--abyss-3) 100%);
+    background-attachment:fixed;
+    color:var(--ink); font-size:15px; line-height:1.55; min-height:100vh; overflow-x:hidden;
+  }
+  body.light{
+    --ink:#0A2236; --ink-dim:#2C4A60; --ink-faint:#5A7B92;
+    --glass:rgba(255,255,255,.55); --glass-2:rgba(255,255,255,.78);
+    --stroke:rgba(2,74,110,.22); --stroke-soft:rgba(2,42,74,.12);
+    background:
+      radial-gradient(1000px 480px at 80% -8%, rgba(46,196,182,.20), transparent 60%),
+      radial-gradient(800px 400px at 12% 20%, rgba(255,127,80,.14), transparent 60%),
+      linear-gradient(180deg,#DCEFF2 0%,#C6E4E9 38%,#AED6DE 72%,#9CCBD6 100%);
+  }
+  .rays{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.6;mix-blend-mode:screen;
+    background:
+      linear-gradient(112deg, transparent 40%, rgba(233,246,255,.07) 45%, transparent 52%),
+      linear-gradient(98deg, transparent 58%, rgba(233,246,255,.055) 63%, transparent 70%),
+      linear-gradient(124deg, transparent 20%, rgba(233,246,255,.045) 25%, transparent 32%)}
+  .caustics{position:fixed;inset:0 0 auto 0;height:220px;pointer-events:none;z-index:0;opacity:.35;
+    background:radial-gradient(140px 40px at 15% 30px, rgba(255,255,255,.14), transparent 70%),
+      radial-gradient(180px 46px at 40% 50px, rgba(255,255,255,.10), transparent 70%),
+      radial-gradient(160px 36px at 68% 26px, rgba(255,255,255,.12), transparent 70%),
+      radial-gradient(200px 44px at 90% 56px, rgba(255,255,255,.08), transparent 70%)}
+  .bubble{position:fixed;bottom:-30px;border-radius:50%;z-index:1;pointer-events:none;
+    background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.45), rgba(255,255,255,.05) 60%);
+    border:1px solid rgba(255,255,255,.16);animation:rise linear infinite}
+  @keyframes rise{to{transform:translateY(-112vh) translateX(3vw);opacity:0}}
+  .weed{position:fixed;bottom:0;z-index:1;pointer-events:none;opacity:.7}
+
+  .sprite{display:inline-block;position:relative;overflow:visible;vertical-align:middle;flex:none}
+  .sprite i{display:block;position:absolute}
+  .sprite.bob{animation:bob 3s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+
+  .app{position:relative;z-index:2;display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+  @media (max-width:980px){.app{grid-template-columns:1fr}.rail{position:relative;height:auto}}
+
+  /* ============ RAIL — LINHA DE PROFUNDIDADE ============ */
+  .rail{position:sticky;top:0;height:100vh;padding:20px 14px;display:flex;flex-direction:column;gap:6px;
+    background:rgba(1,22,40,.55);backdrop-filter:blur(10px);border-right:1px solid var(--stroke-soft)}
+  body.light .rail{background:rgba(255,255,255,.6)}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 6px 16px}
+  .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(140deg,rgba(46,196,182,.2),rgba(255,127,80,.2));border:1px solid var(--stroke)}
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:-.2px}
+  .brand-name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand-sub{font-size:11.5px;color:var(--ink-faint);margin-top:1px}
+  .rail-line{position:absolute;left:26px;top:150px;bottom:150px;width:2px;
+    background:linear-gradient(180deg,var(--teal),var(--coral));opacity:.35;border-radius:2px}
+  .rail nav{position:relative;flex:1;overflow:auto}
+  .nav-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    padding:9px 10px;border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;
+    color:var(--ink-dim);font-family:'Inter';font-size:13.5px;font-weight:500}
+  .nav-item:hover{background:var(--glass);color:var(--ink)}
+  .nav-item.on{background:var(--glass-2);border-color:var(--stroke);color:var(--ink)}
+  .nav-item .dep{margin-left:auto;font-size:10.5px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+  .nav-item.on .dep{color:var(--teal)}
+  .nav-dot{position:relative;width:9px;height:9px;flex:none}
+  .nav-dot::before{content:"";position:absolute;inset:1.5px;border-radius:50%;background:#3d6a8a;transition:.2s}
+  .nav-item.on .nav-dot::before{background:var(--teal);box-shadow:0 0 10px rgba(46,196,182,.8)}
+  .nav-item.on .nav-dot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid rgba(46,196,182,.4)}
+  .rail-sec{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);padding:16px 8px 6px}
+  .rail-foot{border-top:1px solid var(--stroke-soft);padding-top:12px}
+  .nav-admin:hover{color:#FFB3A0}
+  .nav-admin .nav-dot::before{background:#a14b3a}
+
+  main{min-width:0;display:flex;flex-direction:column;min-height:100vh}
+
+  /* ============ HEADER ============ */
+  .top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;padding:12px 22px;
+    background:rgba(2,24,44,.72);backdrop-filter:blur(12px)}
+  body.light .top{background:rgba(255,255,255,.7)}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--grad);opacity:.8}
+  .crumb{display:flex;align-items:center;gap:8px;color:var(--ink-faint);font-size:13.5px}
+  .crumb b{color:var(--ink);font-weight:600}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    background:var(--glass);border:1px solid var(--stroke-soft);color:var(--ink-faint);font-size:13.5px;min-width:230px}
+  .search input{background:transparent;border:0;outline:0;color:var(--ink);font:inherit;width:100%}
+  .search input::placeholder{color:var(--ink-faint)}
+  .chip-user{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+    color:#9BF0E6;background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.35);cursor:pointer}
+  .icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;cursor:pointer;
+    background:var(--glass);border:1px solid var(--stroke-soft);color:var(--ink-dim);font-size:15px}
+  .icon-btn:hover{border-color:var(--stroke);color:var(--ink)}
+
+  .content{padding:26px 26px 10px;max-width:1240px;width:100%}
+
+  /* ============ HERO ============ */
+  .hero{position:relative;border-radius:24px;padding:30px 32px;margin-bottom:22px;overflow:hidden;
+    background:linear-gradient(120deg, rgba(46,196,182,.10), rgba(255,127,80,.07) 60%, transparent);
+    border:1px solid var(--stroke);backdrop-filter:blur(6px)}
+  .hero::before{content:"";position:absolute;right:-60px;top:-80px;width:300px;height:300px;border-radius:50%;
+    background:radial-gradient(circle, rgba(46,196,182,.16), transparent 65%)}
+  .hero-mascot{position:absolute;right:34px;bottom:22px;display:flex;align-items:flex-end;gap:12px}
+  .hero-say{font-family:var(--mono);font-size:17px;color:var(--ink-dim);background:rgba(1,22,40,.7);
+    border:1px solid var(--stroke-soft);border-radius:12px;padding:8px 12px;max-width:230px}
+  body.light .hero-say{background:rgba(255,255,255,.75)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.12em;
+    text-transform:uppercase;color:#8FE8DF;padding:6px 12px;border-radius:999px;
+    background:rgba(46,196,182,.10);border:1px solid rgba(46,196,182,.3)}
+  .eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 rgba(46,196,182,.6);animation:pulse 2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(46,196,182,0)}100%{box-shadow:0 0 0 0 rgba(46,196,182,0)}}
+  h1{font-family:'Press Start 2P';font-size:23px;line-height:1.6;margin:16px 0 14px;max-width:32ch;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  h1 .tl{color:var(--teal)} h1 .co{color:var(--coral)}
+  .hero p.lead{color:var(--ink-dim);max-width:62ch;font-size:15.5px}
+  .term-line{font-family:var(--mono);font-size:18px;color:var(--teal);margin:16px 0 4px}
+  .term-line .dim{color:var(--ink-faint)}
+  .term-line .cursor{display:inline-block;width:9px;height:15px;background:var(--teal);vertical-align:-2px;animation:blink 1.1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .cta{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:11px 20px;border-radius:14px;cursor:pointer;
+    font-weight:600;font-size:14px;border:1px solid transparent;transition:.15s;font-family:'Inter'}
+  .btn-primary{color:#012A4A;background:linear-gradient(120deg,var(--teal),#4FD8C9);box-shadow:0 8px 24px -8px rgba(46,196,182,.55)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(46,196,182,.7)}
+  .btn-ghost{color:var(--ink);background:var(--glass);border-color:var(--stroke-soft)}
+  .btn-ghost:hover{border-color:var(--stroke);background:var(--glass-2)}
+  .btn-sm{padding:7px 13px;font-size:12.5px;border-radius:10px}
+  .btn-danger{color:#FFD9DE;background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.35)}
+  .btn-danger:hover{background:rgba(251,113,133,.24)}
+
+  /* ============ KPIs ============ */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{position:relative;padding:18px;border-radius:18px;background:var(--glass);border:1px solid var(--stroke-soft);
+    backdrop-filter:blur(8px);transition:.15s;overflow:hidden}
+  .kpi:hover{transform:translateY(-3px);border-color:var(--stroke);background:var(--glass-2)}
+  .kpi::after{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;background:var(--grad);opacity:0;transition:.2s}
+  .kpi:hover::after{opacity:1}
+  .kpi-top{display:flex;align-items:center;justify-content:space-between}
+  .kpi-label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+  .kpi-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;
+    background:rgba(46,196,182,.1);border:1px solid rgba(46,196,182,.25)}
+  .kpi-value{font-family:'Press Start 2P';font-size:21px;margin-top:14px;color:var(--ink)}
+  .kpi-hint{font-size:12px;color:var(--ink-faint);margin-top:8px}
+  .kpi-hint b{color:var(--green);font-weight:600}
+
+  /* ============ PAINÉIS / GRÁFICOS ============ */
+  .duo{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:22px}
+  .duo3{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin-bottom:22px}
+  @media (max-width:1040px){.duo,.duo3{grid-template-columns:1fr}}
+  .panel{border-radius:20px;border:1px solid var(--stroke-soft);background:var(--glass);backdrop-filter:blur(8px);padding:20px}
+  .panel-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+  .panel-head h3{font-size:14.5px;font-weight:600}
+  .panel-head .px{font-family:'Press Start 2P';font-size:8px;color:var(--teal);letter-spacing:1px}
+  .panel-sub{font-size:12.5px;color:var(--ink-faint)}
+  .chart{display:flex;align-items:flex-end;gap:12px;height:190px;margin-top:18px;padding-bottom:4px;border-bottom:1px solid var(--stroke-soft)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;height:100%;cursor:pointer}
+  .bar i{width:100%;max-width:40px;border-radius:8px 8px 3px 3px;transition:.18s;position:relative;
+    background:linear-gradient(180deg,rgba(46,196,182,.95),rgba(46,196,182,.35))}
+  .bar i::after{content:"";position:absolute;inset:0;top:2px;border-radius:8px 8px 2px 2px;opacity:0;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.12) 0 2px, transparent 2px 5px)}
+  .bar:hover i{filter:brightness(1.15)} .bar:hover i::after{opacity:1}
+  .bar b{font-family:'Press Start 2P';font-size:9px;color:var(--ink-dim)}
+  .bar span{font-size:10.5px;color:var(--ink-faint);text-align:center;line-height:1.2}
+  .donut-wrap{display:flex;align-items:center;gap:18px;margin-top:16px}
+  .donut{width:132px;height:132px;border-radius:50%;flex:none;position:relative;
+    background:conic-gradient(var(--green) 0 57%, var(--blue) 57% 86%, var(--amber) 86% 93%, var(--violet) 93% 100%)}
+  .donut::after{content:"14";position:absolute;inset:19px;border-radius:50%;background:#062B47;
+    display:grid;place-items:center;font-family:'Press Start 2P';font-size:15px;color:var(--ink)}
+  body.light .donut::after{background:#fff}
+  .legend{display:grid;gap:9px;flex:1}
+  .legend-row{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-dim)}
+  .legend-row .chip{width:10px;height:10px;border-radius:3px}
+  .legend-row .val{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* barra de progresso (tecnologias mais usadas) */
+  .prog-row{display:block;width:100%;text-align:left;margin-bottom:13px;cursor:pointer;
+    background:transparent;border:0;color:inherit;font-family:'Inter';padding:0}
+  .prog-top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+  .prog-top .nm{color:var(--ink);font-weight:500}
+  .prog-top .ct{color:var(--ink-faint);font-variant-numeric:tabular-nums}
+  .prog-track{height:6px;border-radius:99px;background:rgba(248,250,252,.08);overflow:hidden}
+  .prog-fill{height:100%;border-radius:99px;background:var(--grad)}
+
+  /* ============ SEÇÕES / TABS ============ */
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin:8px 0 16px;flex-wrap:wrap}
+  .sec-head h2{font-family:'Press Start 2P';font-size:13px;color:var(--ink);letter-spacing:.5px}
+  .sec-head .sub{font-size:13px;color:var(--ink-faint)}
+  .tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .tab{padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;
+    color:var(--ink-dim);background:transparent;border:1px solid var(--stroke-soft);font-family:'Inter'}
+  .tab:hover{border-color:var(--stroke)}
+  .tab.on{color:#012A4A;background:var(--teal);border-color:transparent}
+
+  /* ============ CARDS DE PROJETO ============ */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:1040px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .pcard{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;transition:.18s;
+    background:var(--glass);border:1px solid var(--stroke-soft);backdrop-filter:blur(8px)}
+  .pcard:hover{transform:translateY(-4px);border-color:rgba(46,196,182,.55);
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.6), 0 0 0 1px rgba(46,196,182,.15)}
+  .pcard-cover{position:relative;height:84px;display:flex;align-items:center;padding:0 18px;gap:12px;overflow:hidden}
+  .pcard-cover .icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;
+    background:rgba(1,22,40,.55);border:1px solid var(--stroke)}
+  .pcard-cover .cat{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  .cover-wave{position:absolute;left:0;right:0;bottom:-1px;height:14px;
+    background:radial-gradient(12px 8px at 8px -2px, transparent 7px, rgba(1,42,74,.9) 8px) repeat-x;background-size:16px 14px;opacity:.9}
+  .pcard-cover.c-teal{background:linear-gradient(120deg, rgba(46,196,182,.22), transparent 70%)}
+  .pcard-cover.c-coral{background:linear-gradient(120deg, rgba(255,127,80,.22), transparent 70%)}
+  .pcard-cover.c-gold{background:linear-gradient(120deg, rgba(255,209,102,.20), transparent 70%)}
+  .pcard-cover.c-violet{background:linear-gradient(120deg, rgba(167,139,250,.20), transparent 70%)}
+  .pcard-body{padding:14px 16px 16px}
+  .pcard h3{font-size:15px;font-weight:650;letter-spacing:-.1px}
+  .pcard p{font-size:13px;color:var(--ink-dim);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tech{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+  .tech span{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;color:#BDE9E3;
+    background:rgba(46,196,182,.08);border:1px solid rgba(46,196,182,.22)}
+  .pcard-foot{display:flex;align-items:center;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid var(--stroke-soft);flex-wrap:wrap}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .badge.done{color:#86efac;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3)}
+  .badge.wip{color:#7dd3fc;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3)}
+  .badge.pause{color:#fcd34d;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3)}
+  .badge.plan{color:#c4b5fd;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3)}
+  .badge.rose{color:#fda4af;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35)}
+  .badge.gold{color:#fde68a;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.35)}
+  .badge.ghost{color:var(--ink-dim);background:var(--glass);border:1px solid var(--stroke-soft)}
+  .badge.cx{color:var(--ink-dim);background:var(--glass);border:1px solid var(--stroke-soft);gap:5px;padding:3px 9px;font-size:10.5px}
+  .badge.cx .dots{display:inline-flex;gap:3px;align-items:center}
+  .badge.cx .dots i{width:4px;height:4px;border-radius:50%;background:var(--ink-faint);opacity:.4}
+  .badge.cx .dots i.f{background:var(--teal);opacity:1}
+  .cover-marks{margin-left:auto;display:inline-flex;gap:5px;font-size:11px;color:var(--ink-dim);
+    background:rgba(1,22,40,.35);border:1px solid var(--stroke-soft);border-radius:8px;padding:3px 7px}
+  body.light .cover-marks{background:rgba(255,255,255,.6)}
+  .wb-list{margin-bottom:10px}
+  .wb-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--stroke-soft);border-radius:11px;
+    cursor:pointer;background:var(--glass);margin-bottom:6px;flex-wrap:wrap}
+  .wb-row:hover{border-color:rgba(46,196,182,.4)}
+  .wb-row.on{background:rgba(46,196,182,.10);border-color:rgba(46,196,182,.35)}
+  .wb-row .nm{font-weight:600;font-size:13px}
+  .wb-row .dim{color:var(--ink-faint);font-size:12px}
+  .upzone{display:flex;align-items:center;gap:13px;padding:15px 16px;border:1.5px dashed rgba(46,196,182,.45);border-radius:14px;
+    background:rgba(46,196,182,.05);cursor:pointer;text-align:left;width:100%}
+  .upzone:hover{background:rgba(46,196,182,.1)}
+  .upzone .uz-ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:17px;
+    background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.3);flex:none}
+  .pcard-foot .when{margin-left:auto;font-size:11.5px;color:var(--ink-faint)}
+  .seal{position:absolute;top:12px;right:12px;z-index:2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+  .bubtrail{position:absolute;right:16px;bottom:10px;display:flex;gap:4px;opacity:0;transition:.2s}
+  .pcard:hover .bubtrail{opacity:1}
+  .bubtrail i{width:6px;height:6px;border-radius:50%;background:rgba(46,196,182,.5);animation:bt 1.4s ease-in-out infinite}
+  .bubtrail i:nth-child(2){animation-delay:.2s;height:9px;width:9px}
+  .bubtrail i:nth-child(3){animation-delay:.4s}
+  @keyframes bt{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .empty{border:1px dashed var(--stroke);border-radius:18px;padding:42px 20px;text-align:center;color:var(--ink-faint)}
+  .empty .em{font-size:30px;margin-bottom:8px}
+
+  /* ============ FILTROS (projetos) ============ */
+  .filterbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:16px;
+    background:var(--glass);border:1px solid var(--stroke-soft);margin-bottom:14px}
+  .fld{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:11px;background:rgba(1,22,40,.35);
+    border:1px solid var(--stroke-soft);color:var(--ink-dim);font-size:13px}
+  body.light .fld{background:rgba(255,255,255,.6)}
+  .fld input,.fld select{background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:13px}
+  .fld select option{background:#0A2A44;color:#F8FAFC}
+  .fld.grow{flex:1;min-width:220px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink-faint);margin-bottom:14px}
+  .fchip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;color:#9BF0E6;
+    background:rgba(46,196,182,.10);border:1px solid rgba(46,196,182,.3);cursor:pointer}
+  .count-note{font-size:12px;color:var(--ink-faint);margin-bottom:14px}
+
+  /* ============ TERMINAL ============ */
+  .term{margin-top:22px;border-radius:18px;overflow:hidden;border:1px solid var(--stroke-soft);
+    background:rgba(1,16,30,.8);backdrop-filter:blur(8px)}
+  .term-bar{display:flex;align-items:center;gap:8px;padding:11px 16px;background:rgba(248,250,252,.04);border-bottom:1px solid var(--stroke-soft)}
+  .term-bar .b{width:11px;height:11px;border-radius:50%}
+  .term-title{margin-left:6px;font-family:var(--mono);font-size:16px;color:var(--ink-faint)}
+  .term-body{padding:16px 18px;font-family:var(--mono);font-size:19px;line-height:1.5;color:var(--sand)}
+  .term-body .prompt{color:var(--teal)} .term-body .dim{color:var(--ink-faint)}
+  .term-body .ok{color:#86efac} .term-body .coral{color:var(--coral)}
+
+  /* ============ DETALHE DO PROJETO ============ */
+  .back{margin-bottom:14px;font-size:12.5px;color:var(--ink-faint);cursor:pointer;background:none;border:0;font-family:'Inter'}
+  .back:hover{color:var(--teal)}
+  .phero{position:relative;border-radius:22px;border:1px solid var(--stroke-soft);overflow:hidden;margin-bottom:14px;
+    background:linear-gradient(120deg,rgba(46,196,182,.10),rgba(255,127,80,.06) 55%,transparent)}
+  .phero-top{display:flex;gap:16px;padding:24px 26px;align-items:flex-start;flex-wrap:wrap}
+  .phero-ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:24px;flex:none;
+    background:rgba(1,22,40,.5);border:1px solid var(--stroke)}
+  .phero h1{font-family:'Inter';font-size:25px;line-height:1.25;margin:6px 0 8px;letter-spacing:-.4px;text-shadow:none}
+  .phero .summary{font-size:14px;color:var(--ink-dim);max-width:64ch}
+  .phero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pmeta{display:flex;flex-wrap:wrap;gap:16px;padding:12px 26px;border-top:1px solid var(--stroke-soft);
+    font-size:12px;color:var(--ink-faint)}
+  .pmeta b{color:var(--ink);font-weight:600}
+  .confid{display:flex;gap:12px;padding:14px 16px;border-radius:16px;margin-bottom:16px;
+    border:1px solid rgba(251,113,133,.32);background:rgba(251,113,133,.08)}
+  .confid .ci{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;
+    border:1px solid rgba(251,113,133,.35);background:rgba(251,113,133,.12);color:#fda4af}
+  .confid h4{font-size:13px;color:#fda4af;font-weight:600;margin-bottom:4px}
+  .confid p{font-size:12.5px;color:var(--ink-dim)}
+  .utabs{display:flex;gap:6px;flex-wrap:wrap;padding:5px;border-radius:14px;background:var(--glass);
+    border:1px solid var(--stroke-soft);margin-bottom:16px}
+  .utab{padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink-dim);
+    background:transparent;border:1px solid transparent;font-family:'Inter'}
+  .utab:hover{color:var(--ink)}
+  .utab.on{color:#012A4A;background:var(--teal)}
+  .uview[hidden]{display:none}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+  .card{border-radius:18px;border:1px solid var(--stroke-soft);background:var(--glass);backdrop-filter:blur(8px);padding:18px}
+  .card h4{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;margin-bottom:10px}
+  .card h4 .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;
+    background:rgba(46,196,182,.12);border:1px solid rgba(46,196,182,.28)}
+  .card p{font-size:13.5px;color:var(--ink-dim);line-height:1.65}
+  .card.amber h4 .ic{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3);color:#fcd34d}
+  .card.emerald h4 .ic{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3);color:#6ee7b7}
+  .card.rose h4 .ic{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.3);color:#fda4af}
+
+  /* ============ GRADE DE PLANILHA ============ */
+  .sheet{border-radius:16px;overflow:hidden;border:1px solid var(--stroke-soft);background:#0B2033}
+  .sheet-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(248,250,252,.05);
+    border-bottom:1px solid var(--stroke-soft);font-size:13px;flex-wrap:wrap}
+  .sheet-head .nm{font-weight:600}
+  .sheet-head .dim{color:var(--ink-faint);font-size:12px}
+  .fxbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(248,250,252,.03);
+    border-bottom:1px solid var(--stroke-soft);font-size:12px}
+  .fx-ref{min-width:56px;text-align:center;padding:4px 8px;border-radius:6px;background:rgba(1,22,40,.7);
+    border:1px solid var(--stroke-soft);font-family:var(--mono);font-size:15px;color:var(--ink-dim)}
+  .fx-val{flex:1;padding:5px 10px;border-radius:6px;background:rgba(1,22,40,.7);border:1px solid var(--stroke-soft);
+    font-family:var(--mono);font-size:16px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sheet-note{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:11.5px;color:#fcd34d;
+    background:rgba(251,191,36,.10);border-bottom:1px solid rgba(251,191,36,.22)}
+  .grid-scroll{overflow:auto;max-height:430px}
+  table.sheet-table{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
+  .sheet-table th,.sheet-table td{border-right:1px solid rgba(248,250,252,.10);border-bottom:1px solid rgba(248,250,252,.10);
+    padding:5px 9px;white-space:nowrap;color:#E6F1F8}
+  .sheet-table thead th{position:sticky;top:0;z-index:3;background:#12304A;color:#9FC3D6;text-align:center;
+    font-weight:500;font-size:11px}
+  .sheet-table tbody th{position:sticky;left:0;z-index:2;background:#12304A;color:#9FC3D6;text-align:center;
+    font-weight:500;font-size:11px;min-width:38px}
+  .sheet-table td{cursor:cell;background:#0B2033}
+  .sheet-table td:hover{background:rgba(46,196,182,.12)}
+  .sheet-table td.sel{outline:2px solid var(--teal);outline-offset:-2px;background:rgba(46,196,182,.16)}
+  .sheet-table td.b{font-weight:700}
+  .sheet-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .sheet-table td.merged{text-align:center;font-weight:600;background:#0F2C44}
+  .sheet-tabs{display:flex;gap:4px;padding:8px 10px;background:rgba(248,250,252,.04);border-top:1px solid var(--stroke-soft);overflow:auto}
+  .sheet-tabs button{padding:6px 12px;border-radius:8px;font-size:11.5px;cursor:pointer;color:var(--ink-faint);
+    background:transparent;border:1px solid transparent;font-family:'Inter';white-space:nowrap}
+  .sheet-tabs button.on{color:#012A4A;background:var(--teal);font-weight:600}
+
+  /* ============ POWER BI ============ */
+  .pbi-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  @media (max-width:760px){.pbi-kpis{grid-template-columns:1fr}}
+  .pbi-kpi{padding:15px;border-radius:15px;background:var(--glass);border:1px solid var(--stroke-soft)}
+  .pbi-kpi .l{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em}
+  .pbi-kpi .v{font-family:'Press Start 2P';font-size:17px;margin-top:9px;color:var(--ink)}
+  .pbi-kpi .d{font-size:11.5px;color:var(--ink-faint);margin-top:7px}
+  .embed{height:300px;border-radius:16px;border:1px dashed var(--stroke);display:grid;place-items:center;
+    text-align:center;color:var(--ink-faint);gap:8px;background:repeating-linear-gradient(45deg,rgba(248,250,252,.02) 0 12px,transparent 12px 24px)}
+  .embed .em{font-size:28px}
+
+  /* ============ API ============ */
+  .api-layout{display:grid;grid-template-columns:270px 1fr;gap:14px}
+  @media (max-width:900px){.api-layout{grid-template-columns:1fr}}
+  .ep-list{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;padding-right:4px}
+  .ep{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:11px;cursor:pointer;text-align:left;
+    background:transparent;border:1px solid transparent;width:100%;font-family:'Inter'}
+  .ep:hover{background:var(--glass);border-color:var(--stroke-soft)}
+  .ep.on{background:rgba(46,196,182,.10);border-color:rgba(46,196,182,.35)}
+  .ep .m{font-family:var(--mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;flex:none;
+    background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+  .ep .m.post{background:rgba(52,211,153,.14);color:#6ee7b7;border-color:rgba(52,211,153,.3)}
+  .ep .m.put{background:rgba(251,191,36,.14);color:#fcd34d;border-color:rgba(251,191,36,.3)}
+  .ep .t{font-size:12.5px;color:var(--ink);font-weight:500}
+  .ep .p{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+  .codeblock{margin-top:10px;border-radius:12px;border:1px solid var(--stroke-soft);background:rgba(1,16,30,.75);overflow:hidden}
+  .codeblock .ch{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:11px;color:var(--ink-faint);
+    background:rgba(248,250,252,.04);border-bottom:1px solid var(--stroke-soft);font-family:var(--mono)}
+  .codeblock pre{margin:0;padding:12px 14px;font-family:var(--mono);font-size:16px;line-height:1.45;color:#E9D8A6;
+    overflow:auto;max-height:230px}
+  .codeblock pre .k{color:#7dd3fc} .codeblock pre .s{color:#9BF0E6} .codeblock pre .n{color:#fcd34d}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:11.5px;color:var(--ink-faint);margin-bottom:5px}
+  .field input,.field textarea,.field select{width:100%;padding:8px 11px;border-radius:10px;font-family:'Inter';font-size:13px;
+    background:rgba(1,22,40,.42);border:1px solid var(--stroke-soft);color:var(--ink);outline:0}
+  body.light .field input,body.light .field textarea,body.light .field select{background:rgba(255,255,255,.75)}
+  .field textarea{font-family:var(--mono);font-size:14px;min-height:78px;resize:vertical}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--stroke)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .resp-head{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-bottom:8px}
+  .status-ok{font-family:var(--mono);font-size:13px;padding:3px 9px;border-radius:7px;color:#86efac;
+    background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.32)}
+  .status-ok.bad{color:#fcd34d;background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.32)}
+
+  /* ============ ARQUIVOS / MATERIAIS ============ */
+  .filerow{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:13px;background:var(--glass);
+    border:1px solid var(--stroke-soft);margin-bottom:9px}
+  .filerow .fi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:14px;
+    background:rgba(46,196,182,.1);border:1px solid rgba(46,196,182,.25)}
+  .filerow .fn{font-size:13.5px;font-weight:600}
+  .filerow .fd{font-size:12px;color:var(--ink-faint);margin-top:2px}
+  .filerow .fa{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .mat-item{display:flex;gap:12px;padding:14px;border-radius:15px;background:var(--glass);
+    border:1px solid var(--stroke-soft);margin-bottom:10px}
+  .mat-item .mi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:14px;
+    background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3)}
+  .mat-item h5{font-size:13.5px;font-weight:600;margin-bottom:4px}
+  .mat-item p{font-size:12.5px;color:var(--ink-dim)}
+  .timeline{position:relative;padding-left:20px}
+  .timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--stroke-soft)}
+  .tl-item{position:relative;margin-bottom:16px}
+  .tl-item::before{content:"";position:absolute;left:-18px;top:6px;width:9px;height:9px;border-radius:50%;
+    background:var(--teal);box-shadow:0 0 0 3px rgba(46,196,182,.18)}
+  .tl-item p{font-size:13px;color:var(--ink)}
+  .tl-item .t{font-size:11.5px;color:var(--ink-faint);margin-top:2px}
+
+  /* ============ ADMIN ============ */
+  .login-wrap{display:flex;justify-content:center;padding:30px 0}
+  .login-card{width:100%;max-width:390px;border-radius:22px;overflow:hidden;border:1px solid var(--stroke);
+    background:linear-gradient(140deg,rgba(46,196,182,.12),transparent 55%),var(--glass);backdrop-filter:blur(10px)}
+  .login-head{padding:26px;text-align:center;border-bottom:1px solid var(--stroke-soft)}
+  .login-head .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin:0 auto 14px;font-size:24px;
+    background:rgba(46,196,182,.14);border:1px solid rgba(46,196,182,.32);box-shadow:0 10px 30px -12px rgba(46,196,182,.6)}
+  .login-head h3{font-family:'Press Start 2P';font-size:12px;line-height:1.7;margin-bottom:8px}
+  .login-head p{font-size:12px;color:var(--ink-faint)}
+  .login-body{padding:22px 26px 26px}
+  .err{display:flex;gap:9px;align-items:center;padding:10px 12px;border-radius:11px;font-size:12.5px;
+    color:#fda4af;background:rgba(251,113,133,.10);border:1px solid rgba(251,113,133,.32);margin-bottom:14px}
+  .demo-note{margin-top:16px;padding:11px 13px;border-radius:11px;font-size:11.5px;color:var(--ink-faint);
+    background:rgba(248,250,252,.04);border:1px solid var(--stroke-soft)}
+  .admin-head{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .admin-head h2{font-family:'Press Start 2P';font-size:12px;line-height:1.7}
+  .admin-head .who{margin-left:auto;display:flex;gap:9px;align-items:center}
+  .tablewrap{border-radius:16px;overflow:auto;border:1px solid var(--stroke-soft)}
+  table.data{width:100%;border-collapse:collapse;font-size:12.5px;min-width:720px}
+  table.data th{text-align:left;padding:10px 13px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+    color:var(--ink-faint);background:rgba(248,250,252,.04);border-bottom:1px solid var(--stroke-soft);white-space:nowrap}
+  table.data td{padding:11px 13px;border-bottom:1px solid var(--stroke-soft);color:var(--ink-dim);vertical-align:middle}
+  table.data tr:last-child td{border-bottom:0}
+  table.data tr:hover td{background:rgba(46,196,182,.05)}
+  table.data td b{color:var(--ink);font-weight:600}
+  .iconbtn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;cursor:pointer;font-size:12px;
+    background:var(--glass);border:1px solid var(--stroke-soft);color:var(--ink-dim)}
+  .iconbtn:hover{border-color:var(--stroke);color:var(--ink)}
+  .modal-back{position:fixed;inset:0;z-index:80;background:rgba(2,14,26,.72);backdrop-filter:blur(4px);
+    display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto}
+  .modal-back.on{display:flex}
+  .modal{width:100%;max-width:760px;border-radius:22px;border:1px solid var(--stroke);background:#072744;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.8);overflow:hidden}
+  body.light .modal{background:#F2FAFC}
+  .modal-head{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--stroke-soft)}
+  .modal-head h3{font-size:15px;font-weight:700}
+  .modal-body{padding:20px 22px}
+  .modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:16px 22px;border-top:1px solid var(--stroke-soft)}
+  .fset{margin-bottom:18px}
+  .fset > h4{display:flex;align-items:center;gap:9px;font-size:12px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--teal);margin-bottom:12px;font-family:'Press Start 2P';line-height:1.8}
+  .fset > h4::after{content:"";flex:1;height:1px;background:var(--stroke-soft)}
+  .switchrow{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-dim);margin-bottom:9px}
+  .switch{width:38px;height:21px;border-radius:99px;background:rgba(248,250,252,.12);position:relative;cursor:pointer;flex:none;
+    border:1px solid var(--stroke-soft);transition:.15s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;
+    background:var(--ink-faint);transition:.15s}
+  .switch.on{background:rgba(46,196,182,.35);border-color:rgba(46,196,182,.5)}
+  .switch.on::after{left:19px;background:var(--teal)}
+  .toast{position:fixed;right:22px;bottom:22px;z-index:90;display:flex;align-items:center;gap:10px;
+    padding:13px 17px;border-radius:14px;font-size:13px;color:var(--ink);background:rgba(2,24,44,.94);
+    border:1px solid var(--stroke);box-shadow:0 20px 45px -20px rgba(0,0,0,.8);opacity:0;transform:translateY(12px);
+    transition:.25s;pointer-events:none}
+  .toast.on{opacity:1;transform:translateY(0)}
+
+  /* ============ FOOTER ============ */
+  .foot{margin-top:auto;padding:26px 26px 60px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:relative;
+    border-top:1px solid var(--stroke-soft)}
+  .foot-name{font-weight:700;font-size:14px}
+  .foot-name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .foot-sub{font-size:12px;color:var(--ink-faint)}
+  .foot-links{margin-left:auto;display:flex;gap:16px}
+  .foot-links a{color:var(--ink-dim);text-decoration:none;font-size:13.5px;font-weight:500;border-bottom:1.5px solid transparent}
+  .foot-links a:hover{color:var(--teal);border-color:var(--teal)}
+  .screen[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="rays"></div><div class="caustics"></div>
+<svg class="weed" width="260" height="100" viewBox="0 0 260 100" fill="none">
+  <path d="M24 100 C 20 66, 34 54, 26 20" stroke="#0B4A66" stroke-width="8" stroke-linecap="round"/>
+  <path d="M70 100 C 78 62, 60 50, 72 10" stroke="#0D5678" stroke-width="8" stroke-linecap="round"/>
+  <path d="M126 100 C 120 68, 134 58, 126 28" stroke="#0A4058" stroke-width="8" stroke-linecap="round"/>
+  <path d="M230 100 C 236 64, 220 54, 230 16" stroke="#0D5678" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="176" cy="88" r="7" fill="#0F5E80"/>
+  <circle cx="192" cy="94" r="5" fill="#0B4A66"/>
+</svg>
+
+<div class="app">
+  <!-- ================= RAIL ================= -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark" style="display:grid;place-items:center;overflow:visible"><span id="mascot-mini"></span></div>
+      <div>
+        <div class="brand-name">Patrick<b>Data</b></div>
+        <div class="brand-sub">portfólio de dados · Patrick Estrela</div>
+      </div>
+    </div>
+    <div class="rail-line"></div>
+    <nav>
+      <button class="nav-item on" data-view="dashboard"><span class="nav-dot"></span> Painel <span class="dep">0m</span></button>
+      <button class="nav-item" data-view="projects"><span class="nav-dot"></span> Projetos <span class="dep">-200m</span></button>
+      <button class="nav-item" data-view="featured"><span class="nav-dot"></span> Destaques <span class="dep">-900m</span></button>
+      <div class="rail-sec">Zonas</div>
+      <button class="nav-item" data-cat="powerbi"><span class="nav-dot"></span> Power BI <span class="dep">-40m</span></button>
+      <button class="nav-item" data-cat="excel"><span class="nav-dot"></span> Planilhas <span class="dep">-120m</span></button>
+      <button class="nav-item" data-cat="python"><span class="nav-dot"></span> Python <span class="dep">-160m</span></button>
+      <button class="nav-item" data-cat="sql"><span class="nav-dot"></span> SQL <span class="dep">-240m</span></button>
+      <button class="nav-item" data-cat="api"><span class="nav-dot"></span> APIs <span class="dep">-300m</span></button>
+      <button class="nav-item" data-cat="automacao"><span class="nav-dot"></span> Automação <span class="dep">-320m</span></button>
+      <button class="nav-item" data-cat="estudos"><span class="nav-dot"></span> Estudos <span class="dep">-8.0km</span></button>
+      <button class="nav-item" data-cat="outros"><span class="nav-dot"></span> Outros <span class="dep">-8.8km</span></button>
+    </nav>
+    <div class="rail-foot">
+      <button class="nav-item nav-admin" data-view="admin"><span class="nav-dot"></span> Fossa · Admin</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ================= HEADER ================= -->
+    <header class="top">
+      <div class="crumb">PatrickData ▸ <b id="crumb">Painel</b></div>
+      <div class="search">⌕ <input id="global-search" placeholder="Sondar projetos, tags, tecnologias..."></div>
+      <button class="icon-btn" id="theme-toggle" title="Alternar tema">☀</button>
+      <span class="chip-user" id="auth-chip">● submerso</span>
+    </header>
+
+    <div class="content">
+      <!-- ================= PAINEL (DASHBOARD) ================= -->
+      <section class="screen" id="screen-dashboard">
+        <section class="hero">
+          <span class="eyebrow"><span class="pulse"></span> Hub interativo de projetos</span>
+          <h1>PORTFÓLIO DE <span class="tl">DADOS</span> DO <span class="co">FUNDO DO MAR</span></h1>
+          <p class="lead">Dashboards, planilhas, APIs, códigos e estudos — uma coleção que vai além da apresentação:
+            cada projeto pode ser aberto, usado e testado por quem visita.</p>
+          <div class="term-line"><span class="prompt">ocean-shell — patrick@bikini-bottom:~$</span> <span class="dim">mergulhar --modo=explorar</span><span class="cursor"></span></div>
+          <div class="cta">
+            <button class="btn btn-primary" data-go="projects">Explorar projetos ↓</button>
+            <button class="btn btn-ghost" data-cat-go="powerbi">Dashboards Power BI</button>
+          </div>
+          <div class="hero-mascot">
+            <div class="hero-say">"Bem-vindo ao meu aquário! Escolha um tesouro."</div>
+            <span id="mascot-hero" class="bob"></span>
+          </div>
+        </section>
+
+        <section class="kpis">
+          <div class="kpi"><div class="kpi-top"><span class="kpi-label">Projetos</span><span class="kpi-ico">🗂</span></div>
+            <div class="kpi-value" data-count="14">0</div><div class="kpi-hint"><b>+2</b> neste mês</div></div>
+          <div class="kpi"><div class="kpi-top"><span class="kpi-label">Concluídos</span><span class="kpi-ico" style="background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3)">✔</span></div>
+            <div class="kpi-value" data-count="8">0</div><div class="kpi-hint">57% da coleção</div></div>
+          <div class="kpi"><div class="kpi-top"><span class="kpi-label">Em andamento</span><span class="kpi-ico" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.3)">▶</span></div>
+            <div class="kpi-value" data-count="4">0</div><div class="kpi-hint">mergulho em curso</div></div>
+          <div class="kpi"><div class="kpi-top"><span class="kpi-label">Em destaque</span><span class="kpi-ico" style="background:rgba(255,209,102,.1);border-color:rgba(255,209,102,.3)">★</span></div>
+            <div class="kpi-value" data-count="3">0</div><div class="kpi-hint">tesouros raros</div></div>
+        </section>
+
+        <section class="duo">
+          <div class="panel">
+            <div class="panel-head"><h3>Distribuição por categoria</h3><span class="px">SONAR</span></div>
+            <div class="panel-sub">Retornos do fundo — projetos por área de atuação</div>
+            <div class="chart" id="chart"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Status da expedição</h3><span class="px" style="color:var(--coral)">RADAR</span></div>
+            <div class="panel-sub">Ciclo de vida da coleção</div>
+            <div class="donut-wrap">
+              <div class="donut"></div>
+              <div class="legend">
+                <div class="legend-row"><span class="chip" style="background:var(--green)"></span> Concluídos <span class="val">8</span></div>
+                <div class="legend-row"><span class="chip" style="background:var(--blue)"></span> Em andamento <span class="val">4</span></div>
+                <div class="legend-row"><span class="chip" style="background:var(--amber)"></span> Pausados <span class="val">1</span></div>
+                <div class="legend-row"><span class="chip" style="background:var(--violet)"></span> Planejados <span class="val">1</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="duo3">
+          <div class="panel">
+            <div class="panel-head"><h3>Tecnologias mais usadas</h3><span class="px">CORAL</span></div>
+            <div class="panel-sub" style="margin-bottom:16px">Clique para filtrar os projetos</div>
+            <div id="tech-progress"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Atividades recentes</h3><span class="px">ECO</span></div>
+            <div class="panel-sub" style="margin-bottom:14px">Tudo o que aconteceu na última expedição</div>
+            <div class="timeline">
+              <div class="tl-item"><p>Projeto “Pipeline de Vendas 2025” atualizado</p><div class="t">há 3 dias · Power BI</div></div>
+              <div class="tl-item"><p>Planilha “Orçamento Familiar” interpretada no servidor</p><div class="t">há 1 semana · Excel</div></div>
+              <div class="tl-item"><p>Projeto “API de Estoque” recebeu endpoint DELETE</p><div class="t">hoje · APIs</div></div>
+              <div class="tl-item"><p>Material de estudo “SQL joins” concluído</p><div class="t">há 2 dias · Estudos</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="sec-head">
+            <h2>DESTAQUES</h2><span class="sub">tesouros raros, escolhidos a dedo</span>
+            <div class="tabs"><button class="tab on" data-go="featured">Ver todos</button></div>
+          </div>
+          <div class="grid">
+            <article class="pcard" data-cat="powerbi" data-featured="1">
+              <svg class="seal" width="22" height="22" viewBox="0 0 22 22"><path d="M11 1 L13.5 8 L21 8 L15 12.5 L17.2 20 L11 15.5 L4.8 20 L7 12.5 L1 8 L8.5 8 Z" fill="#F4EBD0" stroke="#8a6a1f" stroke-width="1"/></svg>
+              <div class="pcard-cover c-teal"><span class="icon">📊</span><span class="cat">Power BI</span><span class="cover-marks">🔒 ⌨</span><div class="cover-wave"></div></div>
+              <div class="pcard-body">
+                <h3>Pipeline de Vendas 2025</h3>
+                <p>Dashboard executivo com DAX, atualização automática e metas por região.</p>
+                <div class="tech"><span>DAX</span><span>Power Query</span><span>SQL</span></div>
+                <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge gold">★ Destaque</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class=""></i><i class=""></i></span>Média</span><span class="when">há 3 dias</span></div>
+              </div>
+              <div class="bubtrail"><i></i><i></i><i></i></div>
+            </article>
+            <article class="pcard" data-cat="excel" data-featured="1">
+              <div class="pcard-cover c-gold"><span class="icon">📗</span><span class="cat">Planilhas</span><div class="cover-wave"></div></div>
+              <div class="pcard-body">
+                <h3>Orçamento Familiar Interativo</h3>
+                <p>Controle financeiro com validação de dados e gráficos dinâmicos.</p>
+                <div class="tech"><span>Excel</span><span>Tabelas dinâmicas</span></div>
+                <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge gold">★ Destaque</span><span class="badge cx"><span class="dots"><i class="f"></i><i class=""></i><i class=""></i><i class=""></i></span>Baixa</span><span class="when">há 1 sem</span></div>
+              </div>
+              <div class="bubtrail"><i></i><i></i><i></i></div>
+            </article>
+            <article class="pcard" data-cat="python" data-featured="1">
+              <div class="pcard-cover c-violet"><span class="icon">🐍</span><span class="cat">Python</span><div class="cover-wave"></div></div>
+              <div class="pcard-body">
+                <h3>Previsão de Demanda · Séries Temporais</h3>
+                <p>Notebooks de exploratory, Seasonal Decomposition e validação por backtesting.</p>
+                <div class="tech"><span>Python</span><span>Pandas</span><span>Scikit-learn</span></div>
+                <div class="pcard-foot"><span class="badge wip">● Em andamento</span><span class="badge gold">★ Destaque</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span>Especialista</span><span class="when">ontem</span></div>
+              </div>
+              <div class="bubtrail"><i></i><i></i><i></i></div>
+            </article>
+          </div>
+        </section>
+
+        <section style="margin-top:26px">
+          <div class="sec-head">
+            <h2>MERGULHOS RECENTES</h2><span class="sub">adicionados mais recentemente</span>
+            <div class="tabs"><button class="tab on" data-go="projects">Ver todos</button></div>
+          </div>
+          <div class="grid">
+            <article class="pcard" data-cat="api" data-status="in_progress">
+              <div class="pcard-cover c-coral"><span class="icon">🔌</span><span class="cat">APIs</span><span class="cover-marks">⌨</span><div class="cover-wave"></div></div>
+              <div class="pcard-body">
+                <h3>API de Estoque</h3>
+                <p>REST API com Spring Boot, autenticação JWT e testes automatizados.</p>
+                <div class="tech"><span>Spring Boot</span><span>JWT</span><span>PostgreSQL</span></div>
+                <div class="pcard-foot"><span class="badge wip">● Em andamento</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i></span>Alta</span><span class="when">hoje</span></div>
+              </div>
+              <div class="bubtrail"><i></i><i></i><i></i></div>
+            </article>
+            <article class="pcard" data-cat="sql" data-status="completed">
+              <div class="pcard-cover c-teal"><span class="icon">🗄️</span><span class="cat">SQL</span><div class="cover-wave"></div></div>
+              <div class="pcard-body">
+                <h3>Modelagem do Estoquelojista</h3>
+                <p>Star schema, índices compostos e plano de execução de consultas críticas.</p>
+                <div class="tech"><span>SQL</span><span>PostgreSQL</span></div>
+                <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i></span>Alta</span><span class="when">há 2 dias</span></div>
+              </div>
+              <div class="bubtrail"><i></i><i></i><i></i></div>
+            </article>
+            <article class="pcard" data-cat="automacao" data-status="planned">
+              <div class="pcard-cover c-violet"><span class="icon">⚙️</span><span class="cat">Automação</span><div class="cover-wave"></div></div>
+              <div class="pcard-body">
+                <h3>Backup Automatizado do Servidor</h3>
+                <p>Scripts PowerShell + agendamento e log de execução no servidor.</p>
+                <div class="tech"><span>PowerShell</span><span>Bash</span></div>
+                <div class="pcard-foot"><span class="badge plan">● Planejado</span><span class="badge cx"><span class="dots"><i class="f"></i><i class=""></i><i class=""></i><i class=""></i></span>Baixa</span><span class="when">há 2 sem</span></div>
+              </div>
+              <div class="bubtrail"><i></i><i></i><i></i></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="term">
+          <div class="term-bar">
+            <span class="b" style="background:#FF5F56"></span><span class="b" style="background:#FFBD2E"></span><span class="b" style="background:#27C93F"></span>
+            <span class="term-title">ocean-shell — patrick@bikini-bottom: registro de atividades</span>
+          </div>
+          <div class="term-body" id="term-body"></div>
+        </section>
+      </section>
+
+      <!-- ================= PROJETOS ================= -->
+      <section class="screen" id="screen-projects" hidden>
+        <div class="sec-head" style="margin-top:0">
+          <h2>PROJETOS</h2><span class="sub" id="projects-sub">explore todos os projetos cadastrados, com filtros por categoria, tecnologia e status</span>
+        </div>
+
+        <div class="filterbar">
+          <div class="fld grow">⌕ <input id="p-search" placeholder="Buscar por nome ou descrição..."></div>
+          <div class="fld">☷ <select id="p-cat">
+            <option value="all">Todas as categorias</option>
+            <option value="excel">Excel e Planilhas</option>
+            <option value="powerbi">Power BI e BI</option>
+            <option value="python">Python e Análise</option>
+            <option value="sql">SQL e Banco de Dados</option>
+            <option value="api">APIs e Backend</option>
+            <option value="automacao">Automação</option>
+            <option value="estudos">Estudos e Exercícios</option>
+            <option value="outros">Outros</option>
+          </select></div>
+          <div class="fld">⚙ <select id="p-tech">
+            <option value="all">Tecnologias</option>
+            <option value="excel">Excel (4)</option>
+            <option value="power-bi">Power BI (4)</option>
+            <option value="python">Python (5)</option>
+            <option value="sql">SQL (4)</option>
+            <option value="postgresql">PostgreSQL (3)</option>
+            <option value="pandas">Pandas (3)</option>
+            <option value="dax">DAX (3)</option>
+          </select></div>
+          <div class="fld">◷ <select id="p-status">
+            <option value="all">Todos os status</option>
+            <option value="completed">Concluídos</option>
+            <option value="in_progress">Em andamento</option>
+            <option value="paused">Pausados</option>
+            <option value="planned">Planejados</option>
+          </select></div>
+          <button class="btn btn-ghost btn-sm" id="p-clear">✕ Limpar</button>
+        </div>
+
+        <div class="chips" id="p-chips"></div>
+        <div class="count-note" id="p-count"></div>
+
+        <div class="grid" id="p-grid">
+          <article class="pcard" data-cat="powerbi" data-status="completed" data-tech="power-bi python" data-featured="1" data-name="pipeline de vendas 2025 dashboard executivo dax metas">
+            <svg class="seal" width="22" height="22" viewBox="0 0 22 22"><path d="M11 1 L13.5 8 L21 8 L15 12.5 L17.2 20 L11 15.5 L4.8 20 L7 12.5 L1 8 L8.5 8 Z" fill="#F4EBD0" stroke="#8a6a1f" stroke-width="1"/></svg>
+            <div class="pcard-cover c-teal"><span class="icon">📊</span><span class="cat">Power BI</span><span class="cover-marks">🔒 ⌨</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>Pipeline de Vendas 2025</h3>
+              <p>Dashboard executivo com DAX, atualização automática e metas por região.</p>
+              <div class="tech"><span>DAX</span><span>Power Query</span><span>SQL</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class=""></i><i class=""></i></span>Média</span><span class="when">há 3 dias</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="api" data-status="in_progress" data-tech="postgresql sql python" data-name="api de estoque rest spring boot jwt">
+            <div class="pcard-cover c-coral"><span class="icon">🔌</span><span class="cat">APIs</span><span class="cover-marks">⌨</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>API de Estoque</h3>
+              <p>REST API com autenticação JWT, versionamento e testes automatizados.</p>
+              <div class="tech"><span>FastAPI</span><span>JWT</span><span>PostgreSQL</span></div>
+              <div class="pcard-foot"><span class="badge wip">● Em andamento</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i></span>Alta</span><span class="when">hoje</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="excel" data-status="completed" data-tech="excel" data-featured="1" data-name="orcamento familiar interativo controle financeiro">
+            <div class="pcard-cover c-gold"><span class="icon">📗</span><span class="cat">Planilhas</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>Orçamento Familiar Interativo</h3>
+              <p>Controle financeiro com validação de dados e gráficos dinâmicos.</p>
+              <div class="tech"><span>Excel</span><span>Tabelas dinâmicas</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge cx"><span class="dots"><i class="f"></i><i class=""></i><i class=""></i><i class=""></i></span>Baixa</span><span class="when">há 1 sem</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="python" data-status="in_progress" data-tech="python" data-featured="1" data-name="previsao de demanda series temporais notebooks">
+            <div class="pcard-cover c-violet"><span class="icon">🐍</span><span class="cat">Python</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>Previsão de Demanda · Séries Temporais</h3>
+              <p>Exploratory, decomposição sazonal e validação por backtesting.</p>
+              <div class="tech"><span>Python</span><span>Pandas</span><span>Scikit-learn</span></div>
+              <div class="pcard-foot"><span class="badge wip">● Em andamento</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span>Especialista</span><span class="when">ontem</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="sql" data-status="completed" data-tech="sql postgresql" data-name="modelagem do estoquelojista star schema indices">
+            <div class="pcard-cover c-teal"><span class="icon">🗄️</span><span class="cat">SQL</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>Modelagem do Estoquelojista</h3>
+              <p>Star schema, índices compostos e plano de execução das consultas críticas.</p>
+              <div class="tech"><span>SQL</span><span>PostgreSQL</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i></span>Alta</span><span class="when">há 2 dias</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="automacao" data-status="planned" data-tech="python sql" data-name="backup automatizado scripts powershell agendamento">
+            <div class="pcard-cover c-violet"><span class="icon">⚙️</span><span class="cat">Automação</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>Backup Automatizado do Servidor</h3>
+              <p>Scripts PowerShell + agendamento e log de execução no servidor.</p>
+              <div class="tech"><span>PowerShell</span><span>Bash</span></div>
+              <div class="pcard-foot"><span class="badge plan">● Planejado</span><span class="badge cx"><span class="dots"><i class="f"></i><i class=""></i><i class=""></i><i class=""></i></span>Baixa</span><span class="when">há 2 sem</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="estudos" data-status="completed" data-tech="sql python" data-name="estudos sql joins exercicios anotacoes">
+            <div class="pcard-cover c-coral"><span class="icon">📚</span><span class="cat">Estudos</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>SQL Avançado · Joins e Window Functions</h3>
+              <p>Anotações, exercícios resolvidos e referências de documentação.</p>
+              <div class="tech"><span>SQL</span><span>Python</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class=""></i><i class=""></i></span>Média</span><span class="when">há 4 dias</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="powerbi" data-status="paused" data-tech="power-bi" data-name="rh headcount analytics turnover">
+            <div class="pcard-cover c-teal"><span class="icon">👥</span><span class="cat">Power BI</span><span class="cover-marks">🔒</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>RH · Headcount Analytics</h3>
+              <p>Monitoramento de admissões, desligamentos e turnover por trimestre.</p>
+              <div class="tech"><span>DAX</span><span>Star Schema</span></div>
+              <div class="pcard-foot"><span class="badge pause">● Pausado</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class=""></i><i class=""></i></span>Média</span><span class="when">há 2 sem</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+          <article class="pcard" data-cat="outros" data-status="completed" data-tech="python" data-name="integracao correios rfid leitura">
+            <div class="pcard-cover c-gold"><span class="icon">📦</span><span class="cat">Outros</span><span class="cover-marks">⌨</span><div class="cover-wave"></div></div>
+            <div class="pcard-body">
+              <h3>Integração Correios RFID</h3>
+              <p>Processamento de leituras de radiofrequência e conciliação de envios.</p>
+              <div class="tech"><span>Java 21</span><span>Kafka</span></div>
+              <div class="pcard-foot"><span class="badge done">● Concluído</span><span class="badge cx"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i></span>Alta</span><span class="when">há 1 mês</span></div>
+            </div>
+            <div class="bubtrail"><i></i><i></i><i></i></div>
+          </article>
+        </div>
+        <div class="empty" id="p-empty" hidden><div class="em">🫧</div><p>Nenhum projeto encontrado</p><p style="font-size:12.5px;margin-top:6px">Ajuste os filtros ou tente outra busca.</p></div>
+      </section>
+
+      <!-- ================= DETALHE DO PROJETO ================= -->
+      <section class="screen" id="screen-project" hidden>
+        <button class="back" data-go="projects">← Voltar para projetos</button>
+
+        <div class="phero">
+          <div class="phero-top">
+            <div class="phero-ico">📊</div>
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="badge ghost">POWER BI E BUSINESS INTELLIGENCE</span>
+                <span class="badge gold">★ Destaque</span>
+                <span class="badge rose">🔒 Confidencial</span>
+              </div>
+              <h1>Pipeline de Vendas 2025</h1>
+              <p class="summary">Dashboard executivo com medidas em DAX, atualização automática e metas por região — construído para dar visibilidade de ponta a ponta da operação comercial.</p>
+              <div class="phero-meta">
+                <span class="badge done">● Concluído</span>
+                <span class="badge ghost">Complexidade: Média</span>
+                <span class="badge ghost">Atualizado há 3 dias</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm">⌨ GitHub</button>
+              <button class="btn btn-ghost btn-sm">↗ Demo</button>
+              <button class="btn btn-primary btn-sm">Abrir dashboard</button>
+            </div>
+          </div>
+          <div class="pmeta">
+            <span>Criado: <b>12/03/2025</b></span>
+            <span>Atualizado: <b>há 3 dias</b></span>
+            <span>Tecnologias: <b>DAX, Power Query, SQL</b></span>
+            <span>Tags: <b>Dashboard, Relatório</b></span>
+          </div>
+        </div>
+
+        <div class="confid">
+          <div class="ci">🔒</div>
+          <div>
+            <h4>Projeto confidencial — ambiente corporativo</h4>
+            <p>Desenvolvido em contexto profissional. Por confidencialidade, dados sensíveis, fontes e detalhes específicos da implementação não são divulgados; a abordagem técnica, a metodologia e os resultados são apresentados de forma anonimizada.</p>
+          </div>
+        </div>
+
+        <div class="utabs" id="project-tabs">
+          <button class="utab on" data-utab="overview">Visão geral</button>
+          <button class="utab" data-utab="bi">Dashboard</button>
+          <button class="utab" data-utab="sheet">Planilhas</button>
+          <button class="utab" data-utab="api">Endpoints</button>
+          <button class="utab" data-utab="code">Códigos & Notebooks</button>
+          <button class="utab" data-utab="studies">Materiais</button>
+          <button class="utab" data-utab="tech">Tecnologias</button>
+          <button class="utab" data-utab="activity">Atividade</button>
+        </div>
+
+        <!-- visão geral -->
+        <div class="uview" data-view="overview">
+          <div class="card" style="margin-bottom:14px"><h4><span class="ic">📄</span>Descrição</h4>
+            <p>Um único painel reúne faturamento, meta, mix de produtos e desempenho por região. O modelo foi construído com star schema e medidas DAX reutilizáveis, alimentado por Power Query com incrementalidade diária. A atualização roda automaticamente após o fechamento do dia, e o relatório é consumido pelo time comercial em reuniões semanais de performance.</p></div>
+          <div class="grid2">
+            <div class="card amber"><h4><span class="ic">⚠</span>Problema identificado</h4>
+              <p>Os relatórios de vendas eram montados manualmente a cada semana, o que gerava divergências entre áreas e consumia mais de um dia útil só para consolidar números.</p></div>
+            <div class="card"><h4><span class="ic">◎</span>Objetivo do projeto</h4>
+              <p>Automatizar a consolidação e publicar um painel único, confiável e atualizado diariamente, com metas por região e Drill-down até o pedido.</p></div>
+          </div>
+          <div class="card" style="margin-bottom:14px"><h4><span class="ic">💡</span>Desenvolvimento e metodologia</h4>
+            <p>Modelagem dimensional normalizada, criação de Slowly Changing Dimensions para o histórico, testes de reconciliação entre ERP e relatório e validação das medidas com o time de negócio antes da publicação.</p></div>
+          <div class="card emerald"><h4><span class="ic">🏆</span>Resultados obtidos</h4>
+            <p>Redução de 4 dias para 1 hora na consolidação semanal, divergência de base inferior a 0,3% e adoção por 4 áreas_regionais em 6 semanas de operação.</p></div>
+        </div>
+
+        <!-- power bi -->
+        <div class="uview" data-view="bi" hidden>
+          <div class="pbi-kpis">
+            <div class="pbi-kpi"><div class="l">Faturação no mês</div><div class="v">R$ 4,8M</div><div class="d">+12,4% vs. mês anterior</div></div>
+            <div class="pbi-kpi"><div class="l">Atingimento da meta</div><div class="v">87%</div><div class="d">Região Sudeste no topo</div></div>
+            <div class="pbi-kpi"><div class="l">Ticket médio</div><div class="v">R$ 3.240</div><div class="d">1.482 pedidos no período</div></div>
+          </div>
+          <div class="card" style="margin-bottom:14px"><h4><span class="ic">📊</span>Relatório incorporado do Power BI</h4>
+            <div class="embed"><div><div class="em">🪟</div><p>Relatório incorporado via <b>app.powerbi.com/view?r=…</b></p><p style="font-size:11.5px">Acesso público ou autenticado conforme a configuração do projeto</p></div></div>
+            <p style="margin-top:12px;font-size:12.5px">Contexto da análise: visão consolidada da operação comercial com filtros por período, região, produto e canal de venda.</p>
+          </div>
+          <div class="grid2">
+            <div class="card"><h4><span class="ic">⚙</span>Configuração</h4><p>Embed URL, report ID, tipo de acesso e KPIs do relatório são configuráveis pelo painel administrativo.</p></div>
+            <div class="card"><h4><span class="ic">↗</span>Ações</h4><p>Abrir no Power BI · Copiar link do dashboard · Baixar imagem do painel.</p></div>
+          </div>
+        </div>
+
+        <!-- planilha -->
+        <div class="uview" data-view="sheet" hidden>
+          <div class="wb-list">
+            <div class="wb-row on" data-wb="0"><span>📗</span><span class="nm">vendas-regiao-2025.xlsx</span><span class="dim">interpretada no servidor · 3 abas · 1.482 linhas</span><span class="dim" style="margin-left:auto">↓ Baixar</span></div>
+            <div class="wb-row" data-wb="1"><span>🔗</span><span class="nm">Metas por Região · Google Sheets</span><span class="dim">planilha externa · somente leitura · sincronizada</span><span class="dim" style="margin-left:auto">↗ Abrir link</span></div>
+          </div>
+          <div class="sheet">
+            <div class="sheet-head">
+              <span>📗</span><span class="nm">vendas-regiao-2025.xlsx</span>
+              <span class="dim">3 abas · 1.482 linhas × 8 colunas</span>
+              <div style="margin-left:auto;display:flex;gap:8px">
+                <button class="btn btn-ghost btn-sm">↓ Baixar</button><button class="btn btn-ghost btn-sm">↗ Abrir</button>
+              </div>
+            </div>
+            <div class="fxbar"><span class="fx-ref" id="fx-ref">D3</span><span style="color:var(--ink-faint)">fx</span><span class="fx-val" id="fx-val">=SOMA(D3:D120)</span></div>
+            <div class="sheet-note">⚠ Exibindo os primeiros 1.000 registros e 100 colunas desta planilha.</div>
+            <div class="grid-scroll">
+              <table class="sheet-table">
+                <thead><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>H</th></tr></thead>
+                <tbody>
+                  <tr><th>1</th><td colspan="8" class="merged">Relatório Consolidado de Vendas · 1º Trimestre 2025 — célula mesclada (A1:H1)</td></tr>
+                  <tr><th>2</th><td class="b">Mês</td><td class="b">Região</td><td class="b">Produto</td><td class="b">Vendas</td><td class="b">Custo</td><td class="b">Lucro</td><td class="b">Meta</td><td class="b">Atingimento</td></tr>
+                  <tr><th>3</th><td>Jan/2025</td><td>Sudeste</td><td>Notebook</td><td class="num">R$ 124.500</td><td class="num">R$ 89.200</td><td class="num">R$ 35.300</td><td class="num">R$ 140.000</td><td class="num">88,9%</td></tr>
+                  <tr><th>4</th><td>Jan/2025</td><td>Sul</td><td>Notebook</td><td class="num">R$ 78.300</td><td class="num">R$ 56.100</td><td class="num">R$ 22.200</td><td class="num">R$ 90.000</td><td class="num">87,0%</td></tr>
+                  <tr><th>5</th><td>Fev/2025</td><td>Sudeste</td><td>Smartphone</td><td class="num">R$ 210.400</td><td class="num">R$ 158.000</td><td class="num">R$ 52.400</td><td class="num">R$ 225.000</td><td class="num">93,5%</td></tr>
+                  <tr><th>6</th><td>Fev/2025</td><td>Nordeste</td><td>Acessórios</td><td class="num">R$ 56.200</td><td class="num">R$ 40.500</td><td class="num">R$ 15.700</td><td class="num">R$ 60.000</td><td class="num">93,7%</td></tr>
+                  <tr><th>7</th><td>Mar/2025</td><td>Centro-Oeste</td><td>Notebook</td><td class="num">R$ 97.500</td><td class="num">R$ 71.300</td><td class="num">R$ 26.200</td><td class="num">R$ 110.000</td><td class="num">88,6%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="sheet-tabs">
+              <button class="on">Vendas</button><button>Metas</button><button>Regiões</button>
+            </div>
+          </div>
+          <p style="font-size:12px;color:var(--ink-faint);margin-top:12px">O arquivo é interpretado no servidor: cores, fontes, alinhamentos, bordas, células mescladas e fórmulas são preservados na visualização.</p>
+        </div>
+
+        <!-- api -->
+        <div class="uview" data-view="api" hidden>
+          <div class="api-layout">
+            <div>
+              <div style="font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px">⌘ Endpoints (4)</div>
+              <div class="ep-list" id="ep-list">
+                <button class="ep on" data-ep="0"><span class="m">GET</span><span><span class="t">Listar pedidos</span><span class="p">/api/orders</span></span></button>
+                <button class="ep" data-ep="1"><span class="m post">POST</span><span><span class="t">Criar pedido</span><span class="p">/api/orders</span></span></button>
+                <button class="ep" data-ep="2"><span class="m put">PUT</span><span><span class="t">Atualizar pedido</span><span class="p">/api/orders/{id}</span></span></button>
+                <button class="ep" data-ep="3"><span class="m" style="background:rgba(251,113,133,.14);color:#fda4af;border-color:rgba(251,113,133,.3)">DELETE</span><span><span class="t">Cancelar pedido</span><span class="p">/api/orders/{id}</span></span></button>
+              </div>
+            </div>
+            <div>
+              <div class="card" style="margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <span class="m" style="font-family:var(--mono);font-size:13px;font-weight:700;padding:3px 9px;border-radius:7px;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)">GET</span>
+                  <code style="font-family:var(--mono);font-size:14px;color:var(--ink)">/api/orders</code>
+                </div>
+                <h4 style="margin-top:10px"><span class="ic">🔌</span>Listar pedidos</h4>
+                <p>Retorna os pedidos com paginação, filtro por status e ordenação por data de criação.</p>
+              </div>
+
+              <div class="card" style="margin-bottom:14px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+                  <h4 style="margin:0"><span class="ic">▶</span>Testar endpoint</h4>
+                  <button class="btn btn-primary btn-sm" id="ep-run">Executar</button>
+                </div>
+                <div class="field"><label>URL base</label><input value="https://api.exemplo.com"></div>
+                <p style="font-size:12px;color:var(--ink-faint);margin:-2px 0 10px">🫧 Requisições passam pelo <b>proxy da plataforma</b> (<span style="font-family:var(--mono)">/api/proxy</span>) — teste endpoints externos sem bloqueios de CORS.</p>
+                <div class="row2">
+                  <div class="field"><label>Parâmetros de query</label><input value="status=open"></div>
+                  <div class="field"><label>Headers</label><input value="Authorization: Bearer {token}"></div>
+                </div>
+                <div class="field"><label>URL final</label>
+                  <div style="padding:9px 11px;border-radius:10px;background:rgba(1,22,40,.42);border:1px solid var(--stroke-soft);font-family:var(--mono);font-size:13px;color:var(--ink-dim)">https://api.exemplo.com/api/orders?status=open</div></div>
+              </div>
+
+              <div class="card" id="ep-resp">
+                <div class="resp-head"><span class="status-ok" id="ep-code">200 OK</span><span style="color:var(--ink-faint)">142ms</span><span style="margin-left:auto;color:var(--ink-faint);font-size:11.5px">4 cabeçalhos · via /api/proxy</span></div>
+                <div class="codeblock">
+                  <div class="ch">Corpo da resposta · application/json</div>
+                  <pre>{
+  <span class="k">"total"</span>: <span class="n">2</span>,
+  <span class="k">"items"</span>: [
+    { <span class="k">"id"</span>: <span class="s">"ord_1042"</span>, <span class="k">"status"</span>: <span class="s">"open"</span>, <span class="k">"total"</span>: <span class="n">124500.00</span> }
+  ]
+}</pre>
+                </div>
+              </div>
+
+              <div class="grid2" style="margin-top:14px">
+                <div class="card"><h4><span class="ic">⌨</span>Exemplo de requisição</h4>
+                  <div class="codeblock"><div class="ch">body · application/json</div><pre>{ <span class="k">"customerId"</span>: <span class="s">"cus_88"</span>, <span class="k">"items"</span>: [...] }</pre></div></div>
+                <div class="card"><h4><span class="ic">📘</span>Exemplo de resposta</h4>
+                  <div class="codeblock"><div class="ch">200 · application/json</div><pre>{ <span class="k">"id"</span>: <span class="s">"ord_1042"</span>, <span class="k">"createdAt"</span>: <span class="s">"2025-03-12T10:22:01Z"</span> }</pre></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- código -->
+        <div class="uview" data-view="code" hidden>
+          <div class="card" style="margin-bottom:14px">
+            <h4><span class="ic">💻</span>Arquivos do projeto</h4>
+            <p style="margin-bottom:14px">Notebooks, scripts e arquivos de dados ficam listados por tipo, com download e pré-visualização.</p>
+            <div class="filerow"><div class="fi">📔</div><div><div class="fn">analise_vendas.ipynb</div><div class="fd">Notebook · 1,2 MB · atualizado há 3 dias</div></div><div class="fa"><button class="iconbtn">👁</button><button class="iconbtn">↓</button></div></div>
+            <div class="filerow"><div class="fi">🐍</div><div><div class="fn">build_modelo.py</div><div class="fd">Script · 18 KB · atualizado há 1 semana</div></div><div class="fa"><button class="iconbtn">👁</button><button class="iconbtn">↓</button></div></div>
+            <div class="filerow"><div class="fi">🗄️</div><div><div class="fn">consultas_vendas.sql</div><div class="fd">Dados · 6 KB · atualizado há 1 semana</div></div><div class="fa"><button class="iconbtn">👁</button><button class="iconbtn">↓</button></div></div>
+            <div class="filerow"><div class="fi">📄</div><div><div class="fn">dicionario_de_dados.pdf</div><div class="fd">Documento · 340 KB · atualizado há 2 semanas</div></div><div class="fa"><button class="iconbtn">👁</button><button class="iconbtn">↓</button></div></div>
+          </div>
+          <div class="card">
+            <h4><span class="ic">⌨</span>Pré-visualização</h4>
+            <div class="codeblock"><div class="ch">consultas_vendas.sql</div><pre><span class="k">SELECT</span> regiao, <span class="k">SUM</span>(vendas) <span class="k">AS</span> total
+<span class="k">FROM</span> fato_vendas
+<span class="k">WHERE</span> data_venda >= <span class="s">'2025-01-01'</span>
+<span class="k">GROUP BY</span> regiao
+<span class="k">ORDER BY</span> total <span class="k">DESC</span>;</pre></div>
+          </div>
+        </div>
+
+        <!-- materiais -->
+        <div class="uview" data-view="studies" hidden>
+          <div class="card" style="margin-bottom:14px">
+            <h4><span class="ic">📚</span>Materiais de estudo</h4>
+            <p style="margin-bottom:14px">Anotações, exercícios, referências e arquivos que acompanham a jornada de aprendizado.</p>
+            <div class="mat-item"><div class="mi">✏️</div><div style="flex:1"><h5>Anotação · Star Schema na prática</h5><p>Como dimensionar fatos e dimensões para relatórios que precisam de Drill-down sem atraso.</p><div style="margin-top:8px"><span class="badge done">● Concluído</span></div></div></div>
+            <div class="mat-item"><div class="mi">🏋️</div><div style="flex:1"><h5>Exercício · Window Functions</h5><p>10 consultas de window functions para ranking de produtos por região.</p><div style="margin-top:8px"><span class="badge wip">● Em andamento</span></div></div></div>
+            <div class="mat-item"><div class="mi">🔗</div><div style="flex:1"><h5>Referência · Documentação DAX</h5><p>Microsoft Learn · funções de manipulação de tempo para comparativos ano a ano.</p><div style="margin-top:8px"><span class="badge done">● Concluído</span></div></div></div>
+            <div class="mat-item"><div class="mi">📁</div><div style="flex:1"><h5>Arquivo · Checklist de modelagem</h5><p>PDF com 12 pontos de revisão antes de publicar um relatório.</p><div style="margin-top:8px"><span class="badge plan">● Planejado</span></div></div></div>
+          </div>
+        </div>
+
+        <!-- tecnologias -->
+        <div class="uview" data-view="tech" hidden>
+          <div class="card" style="margin-bottom:14px"><h4><span class="ic">🧪</span>Tecnologias utilizadas</h4>
+            <div class="tech" style="margin-top:6px">
+              <span>DAX</span><span>Power Query</span><span>SQL</span><span>Power BI</span><span>Python</span><span>Pandas</span><span>PostgreSQL</span>
+            </div></div>
+          <div class="card"><h4><span class="ic">🏷️</span>Tags</h4>
+            <div class="tech" style="margin-top:6px"><span>Dashboard</span><span>Relatório</span><span>Automação</span><span>Produção</span></div></div>
+        </div>
+
+        <!-- atividade -->
+        <div class="uview" data-view="activity" hidden>
+          <div class="card"><h4><span class="ic">🕘</span>Atividade recente</h4>
+            <div class="timeline">
+              <div class="tl-item"><p>Projeto atualizado — nova medida de ticket médio</p><div class="t">há 3 dias</div></div>
+              <div class="tl-item"><p>Status alterado de “em andamento” para “concluído”</p><div class="t">há 1 semana</div></div>
+              <div class="tl-item"><p>Projeto marcado como destaque</p><div class="t">há 3 semanas</div></div>
+              <div class="tl-item"><p>Projeto publicado</p><div class="t">12/03/2025</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= LOGIN ADMIN ================= -->
+      <section class="screen" id="screen-login" hidden>
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="login-head">
+              <div class="ic">🛡️</div>
+              <h3>ÁREA ADMINISTRATIVA</h3>
+              <p>Acesso restrito para gerenciamento da plataforma</p>
+            </div>
+            <div class="login-body">
+              <div class="err" id="login-err" hidden><span>⚠</span><span id="login-err-text">Credenciais inválidas.</span></div>
+              <div class="field"><label>Usuário</label><input id="login-user" placeholder="admin"></div>
+              <div class="field"><label>Senha</label><input id="login-pass" type="password" placeholder="••••••••"></div>
+              <button class="btn btn-primary" id="login-submit" style="width:100%;justify-content:center">🔑 Entrar</button>
+              <div class="demo-note"><b>Credenciais de demonstração:</b><br>Usuário: <code>admin</code> · Senha: <code>DataHub@2025</code></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAINEL ADMIN ================= -->
+      <section class="screen" id="screen-admin" hidden>
+        <div class="admin-head">
+          <div>
+            <h2>PAINEL ADMINISTRATIVO</h2>
+            <p style="font-size:12.5px;color:var(--ink-faint);margin-top:6px">Gerencie projetos, categorias, tecnologias e tags da plataforma.</p>
+          </div>
+          <div class="who"><span class="chip-user">● admin</span><button class="btn btn-ghost btn-sm" id="admin-logout">↩ Sair</button></div>
+        </div>
+
+        <div class="utabs" id="admin-tabs">
+          <button class="utab on" data-atab="projects">Projetos</button>
+          <button class="utab" data-atab="categories">Categorias</button>
+          <button class="utab" data-atab="techs">Tecnologias</button>
+          <button class="utab" data-atab="tags">Tags</button>
+        </div>
+
+        <div class="uview" data-avec="projects">
+          <div class="filterbar">
+            <div class="fld grow">⌕ <input placeholder="Buscar projeto..."></div>
+            <div class="fld">☷ <select><option>Todas as categorias</option><option>Power BI</option><option>Excel</option><option>APIs</option></select></div>
+            <div class="fld">◷ <select><option>Todos os status</option><option>Concluídos</option><option>Em andamento</option><option>Pausados</option><option>Planejados</option></select></div>
+            <button class="btn btn-primary btn-sm" id="new-project" style="margin-left:auto">+ Novo projeto</button>
+          </div>
+          <div class="tablewrap">
+            <table class="data">
+              <thead><tr><th>Projeto</th><th>Categoria</th><th>Status</th><th>Destaque</th><th>Visibilidade</th><th>Atualizado</th><th style="text-align:right">Ações</th></tr></thead>
+              <tbody>
+                <tr><td><b>Pipeline de Vendas 2025</b><div style="font-size:11.5px">Dashboard executivo com DAX</div></td><td>Power BI</td><td><span class="badge done">Concluído</span></td><td>★</td><td><span class="badge rose">Confidencial</span></td><td>há 3 dias</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>API de Estoque</b><div style="font-size:11.5px">REST com autenticação JWT</div></td><td>APIs</td><td><span class="badge wip">Em andamento</span></td><td></td><td><span class="badge ghost">Público</span></td><td>hoje</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Orçamento Familiar Interativo</b><div style="font-size:11.5px">Controle financeiro com validação</div></td><td>Excel</td><td><span class="badge done">Concluído</span></td><td>★</td><td><span class="badge ghost">Público</span></td><td>há 1 semana</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>RH · Headcount Analytics</b><div style="font-size:11.5px">Turnover por trimestre</div></td><td>Power BI</td><td><span class="badge pause">Pausado</span></td><td></td><td><span class="badge ghost">Privado</span></td><td>há 2 semanas</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>SQL Avançado · Joins</b><div style="font-size:11.5px">Anotações e exercícios</div></td><td>Estudos</td><td><span class="badge done">Concluído</span></td><td></td><td><span class="badge ghost">Público</span></td><td>há 4 dias</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="uview" data-avec="categories" hidden>
+          <div class="filterbar"><div class="fld grow">⌕ <input placeholder="Buscar categoria..."></div><button class="btn btn-primary btn-sm" style="margin-left:auto">+ Nova categoria</button></div>
+          <div class="tablewrap">
+            <table class="data">
+              <thead><tr><th>Nome</th><th>Slug</th><th>Descrição</th><th>Projetos</th><th style="text-align:right">Ações</th></tr></thead>
+              <tbody>
+                <tr><td><b>Excel e Planilhas</b></td><td>excel</td><td>Planilhas, dashboards e automações em Excel e CSV.</td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Power BI e Business Intelligence</b></td><td>powerbi</td><td>Dashboards interativos e relatórios de BI.</td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Python e Análise de Dados</b></td><td>python</td><td>Análises, notebooks e visualizações em Python.</td><td>5</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>SQL e Banco de Dados</b></td><td>sql</td><td>Consultas, modelagem e otimização de bancos de dados.</td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>APIs e Desenvolvimento Backend</b></td><td>api</td><td>APIs REST, documentação e integrações.</td><td>3</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Automação de Processos</b></td><td>automacao</td><td>Automações, RPA e scripts de produtividade.</td><td>2</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Estudos e Exercícios</b></td><td>estudos</td><td>Estudos, exercícios e atividades práticas.</td><td>2</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Outros projetos</b></td><td>outros</td><td>Projetos diversos e experimentais.</td><td>1</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="uview" data-avec="techs" hidden>
+          <div class="filterbar"><div class="fld grow">⌕ <input placeholder="Buscar tecnologia..."></div><button class="btn btn-primary btn-sm" style="margin-left:auto">+ Nova tecnologia</button></div>
+          <div class="tablewrap">
+            <table class="data">
+              <thead><tr><th>Tecnologia</th><th>Slug</th><th>Cor</th><th>Projetos</th><th style="text-align:right">Ações</th></tr></thead>
+              <tbody>
+                <tr><td><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#217346;margin-right:8px"></span>Excel</b></td><td>excel</td><td><span style="display:inline-block;width:44px;height:14px;border-radius:4px;background:#217346"></span></td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F2C811;margin-right:8px"></span>Power BI</b></td><td>power-bi</td><td><span style="display:inline-block;width:44px;height:14px;border-radius:4px;background:#F2C811"></span></td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3776AB;margin-right:8px"></span>Python</b></td><td>python</td><td><span style="display:inline-block;width:44px;height:14px;border-radius:4px;background:#3776AB"></span></td><td>5</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#336791;margin-right:8px"></span>SQL</b></td><td>sql</td><td><span style="display:inline-block;width:44px;height:14px;border-radius:4px;background:#336791"></span></td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#009688;margin-right:8px"></span>FastAPI</b></td><td>fastapi</td><td><span style="display:inline-block;width:44px;height:14px;border-radius:4px;background:#009688"></span></td><td>2</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="uview" data-avec="tags" hidden>
+          <div class="filterbar"><div class="fld grow">⌕ <input placeholder="Buscar tag..."></div><button class="btn btn-primary btn-sm" style="margin-left:auto">+ Nova tag</button></div>
+          <div class="tablewrap">
+            <table class="data">
+              <thead><tr><th>Tag</th><th>Slug</th><th>Projetos</th><th style="text-align:right">Ações</th></tr></thead>
+              <tbody>
+                <tr><td><b>Análise Exploratória</b></td><td>analise-exploratoria</td><td>3</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>ETL</b></td><td>etl</td><td>2</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Visualização</b></td><td>visualizacao</td><td>5</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Machine Learning</b></td><td>machine-learning</td><td>1</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Dashboard</b></td><td>dashboard</td><td>4</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+                <tr><td><b>Automação</b></td><td>automacao</td><td>3</td><td style="text-align:right"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <span id="mascot-foot"></span>
+      <div>
+        <div class="foot-name">Feito por Patrick da Silva Almeida — <b>PatrickData</b></div>
+        <div class="foot-sub">© 2026 · Conectado aos universos PatrickStarCode e 8bits Portfólio</div>
+      </div>
+      <div class="foot-links">
+        <a href="https://patrickstarcode.vercel.app/" target="_blank">↗ PatrickStarCode</a>
+        <a href="https://8bits-portifolio.vercel.app/" target="_blank">↗ 8bits Portfólio</a>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-back" id="project-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📝 Novo projeto</h3>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="iconbtn" id="modal-close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="fset">
+        <h4>📋 Informações básicas</h4>
+        <div class="field"><label>Nome do projeto</label><input placeholder="Nome do projeto"></div>
+        <div class="field"><label>Breve descrição (uma linha)</label><input placeholder="Breve descrição (uma linha)"></div>
+        <div class="field"><label>Descrição detalhada do projeto</label><textarea placeholder="Descrição detalhada do projeto"></textarea></div>
+        <div class="row2">
+          <div class="field"><label>Categoria</label><select><option>Selecione...</option><option>Excel e Planilhas</option><option>Power BI e Business Intelligence</option><option>Python e Análise de Dados</option><option>SQL e Banco de Dados</option><option>APIs e Desenvolvimento Backend</option><option>Automação de Processos</option><option>Estudos e Exercícios</option><option>Outros projetos</option></select></div>
+          <div class="field"><label>Status</label><select><option>Em andamento</option><option>Concluído</option><option>Pausado</option><option>Planejado</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Complexidade</label><select><option>Baixa</option><option selected>Média</option><option>Alta</option><option>Especialista</option></select></div>
+          <div class="field"><label>Capa do projeto</label><input placeholder="https://.../cover.png"></div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="switchrow"><div class="switch on"></div> Público</div>
+          <div class="switchrow"><div class="switch"></div> Em destaque</div>
+          <div class="switchrow"><div class="switch"></div> Confidencial</div>
+        </div>
+      </div>
+
+      <div class="fset">
+        <h4>🔗 Links e mídia</h4>
+        <div class="row2">
+          <div class="field"><label>GitHub</label><input placeholder="https://github.com/..."></div>
+          <div class="field"><label>Demo</label><input placeholder="https://..."></div>
+        </div>
+        <div class="field"><label>URL externa</label><input placeholder="https://api.exemplo.com"></div>
+      </div>
+
+      <div class="fset">
+        <h4>📖 Conteúdo narrativo</h4>
+        <div class="field"><label>Problema</label><textarea placeholder="Descreva o problema que o projeto resolve..."></textarea></div>
+        <div class="field"><label>Objetivo</label><textarea placeholder="Qual o objetivo do projeto?"></textarea></div>
+        <div class="field"><label>Metodologia</label><textarea placeholder="Como o projeto foi desenvolvido?"></textarea></div>
+        <div class="field"><label>Resultados</label><textarea placeholder="Quais os resultados e impactos?"></textarea></div>
+      </div>
+
+      <div class="fset">
+        <h4>🧪 Tecnologias e tags</h4>
+        <div class="row2">
+          <div class="field"><label>Tecnologias (digite e Enter)</label><input placeholder="Digite e Enter..."></div>
+          <div class="field"><label>Tags (digite e Enter)</label><input placeholder="Digite e Enter..."></div>
+        </div>
+        <div class="tech"><span>Excel ×</span><span>Power BI ×</span><span>SQL ×</span></div>
+      </div>
+
+      <div class="fset">
+        <h4>🔌 Conteúdo específico — Power BI</h4>
+        <div class="field"><label>Embed URL</label><input placeholder="https://app.powerbi.com/view?r=..."></div>
+        <div class="field"><label>Contexto da análise</label><textarea placeholder="Contexto da análise"></textarea></div>
+        <div class="field"><label>KPIs (JSON)</label><textarea placeholder='[{"label":"Faturação","value":"R$ 1M","description":"Total"}]'></textarea></div>
+      </div>
+
+      <div class="fset">
+        <h4>📗 Planilhas do projeto</h4>
+        <button class="upzone" id="modal-upload" type="button">
+          <span class="uz-ic">📤</span>
+          <span style="flex:1"><b>Enviar planilha</b><br><span style="font-size:12px;color:var(--ink-faint)">XLSX, XLS, CSV ou TSV · até 10 MB · interpretada no servidor — abas, fórmulas, estilos, bordas e células mescladas preservados na visualização</span></span>
+        </button>
+        <div class="row2" style="margin-top:10px">
+          <div class="field"><label>Link externo (Google Sheets / Office Online)</label><input placeholder="https://docs.google.com/spreadsheets/..."></div>
+          <div class="field"><label>Nome de exibição</label><input placeholder="Metas por Região"></div>
+        </div>
+        <div class="wb-row on" style="cursor:default"><span>📗</span><span class="nm">vendas-regiao-2025.xlsx</span><span class="dim">1.482 linhas · 3 abas</span><span style="margin-left:auto;display:flex;gap:4px"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></span></div>
+        <div class="wb-row" style="cursor:default"><span>🔗</span><span class="nm">Metas por Região</span><span class="dim">link externo · somente leitura</span><span style="margin-left:auto;display:flex;gap:4px"><button class="iconbtn">✎</button> <button class="iconbtn">🗑</button></span></div>
+      </div>
+
+      <div class="fset">
+        <h4>⚡ Endpoints da API</h4>
+        <div class="row2">
+          <div class="field"><label>Método</label><select><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+          <div class="field"><label>Caminho</label><input placeholder="/api/resource/{id}"></div>
+        </div>
+        <div class="field"><label>Título do endpoint</label><input placeholder="Título do endpoint"></div>
+        <div class="row2">
+          <div class="field"><label>Parâmetros (JSON array)</label><textarea placeholder='[{"name":"id","in":"path","required":true}]'></textarea></div>
+          <div class="field"><label>Headers (JSON array)</label><textarea placeholder='[{"name":"Authorization","value":"Bearer {token}"}]'></textarea></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Exemplo de corpo (JSON)</label><textarea placeholder='{"customerId":"cus_88"}'></textarea></div>
+          <div class="field"><label>Exemplo de resposta (JSON)</label><textarea placeholder='{"id":"ord_1042"}'></textarea></div>
+        </div>
+      </div>
+
+      <div class="fset" style="margin-bottom:0">
+        <h4>📁 Arquivos e materiais de estudo</h4>
+        <div class="row2">
+          <div class="field"><label>Arquivo do projeto</label><input placeholder="Nome do arquivo"></div>
+          <div class="field"><label>Tipo</label><select><option>Notebook</option><option>Script</option><option>Dados</option><option>Documento</option><option>Imagem</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Material de estudo (título)</label><input placeholder="Ex.: Exercício · Window Functions"></div>
+          <div class="field"><label>Tipo do material</label><select><option>Anotação</option><option>Exercício</option><option>Referência</option><option>Arquivo</option></select></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" id="modal-cancel">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="modal-save">Salvar projeto</button>
+    </div>
+  </div>
+</div>
+<script>
+  /* ============================================================
+     PATRICK DATA · Aquário Abissal v2 — comportamento do protótipo
+     ============================================================ */
+  const PAL={c:'#FF7F50',d:'#B23A16',w:'#FFFFFF',k:'#0B1E2E'};
+  function draw(map,scale,pal=PAL){
+    const s=scale, box=[];
+    map.forEach((row,y)=>{[...row].forEach((ch,x)=>{
+      const col=pal[ch]; if(!col) return;
+      box.push(`${(x+1)*s}px ${(y+1)*s}px 0 0 ${col}`);
+    })});
+    const d=document.createElement('i');
+    d.style.boxShadow=box.join(',');
+    const w=Math.max(...map.map(r=>r.length)), h=map.length;
+    const wrap=document.createElement('span');
+    wrap.className='sprite';wrap.style.width=(w*s)+'px';wrap.style.height=(h*s)+'px';
+    d.style.width=s+'px';d.style.height=s+'px';d.style.left=(-s)+'px';d.style.top=(-s)+'px';
+    wrap.appendChild(d);return wrap;
+  }
+  const STAR=[
+    '......c......','......c......','.....ccc.....','c....ccc....c','cc..ccccc..cc',
+    'ccccccccccccc','ccccccccccccc','.ccwkccwkccc.','.ccccccccccc.','..ccccccccc..',
+    '..ccccccccc..','.ccc.....ccc.','.cc.......cc.'
+  ];
+  document.getElementById('mascot-hero').appendChild(draw(STAR,7));
+  document.getElementById('mascot-mini').appendChild(draw(STAR,3));
+  document.getElementById('mascot-foot').appendChild(draw(STAR,3));
+
+  /* ---------- contadores ---------- */
+  document.querySelectorAll('.kpi-value').forEach(el=>{
+    const target=+el.dataset.count;let cur=0;
+    const iv=setInterval(()=>{cur++;el.textContent=String(cur).padStart(2,'0');if(cur>=target)clearInterval(iv)},90);
+  });
+
+  /* ---------- gráfico por categoria ---------- */
+  const cats=[['Power BI',4,'var(--teal)'],['Planilhas',3,'var(--coral)'],['Python',3,'#5AB0E8'],
+              ['SQL',2,'#9BF0E6'],['APIs',2,'#C9B0FF'],['Automação',1,'#FFD166'],['Estudos',1,'#8FE8DF']];
+  document.getElementById('chart').innerHTML=cats.map(([n,v,c])=>`
+    <div class="bar"><b>${v}</b><i style="height:${v/4*100}%;background:linear-gradient(180deg,${c},${c}55)"></i><span>${n}</span></div>`).join('');
+
+  /* ---------- tecnologias mais usadas ---------- */
+  const techs=[['Python',5,'#3776AB'],['SQL',4,'#336791'],['Excel',4,'#217346'],
+               ['Power BI',4,'#F2C811'],['Pandas',3,'#150458'],['DAX',3,'#F2C811'],['PostgreSQL',2,'#336791']];
+  document.getElementById('tech-progress').innerHTML=techs.map(([n,v,c])=>`
+    <button class="prog-row" data-tech-go="${n.toLowerCase().replace(/[^a-z]+/g,'-')}">
+      <div class="prog-top"><span class="nm"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:7px"></span>${n}</span><span class="ct">${v} projetos</span></div>
+      <div class="prog-track"><div class="prog-fill" style="width:${v/5*100}%;background:linear-gradient(90deg,${c},${c}66)"></div></div>
+    </button>`).join('');
+
+  /* ---------- terminal ---------- */
+  const lines=[
+    '<span class="prompt">$</span> ocean-shell --list=projetos',
+    '<span class="dim">pipeline-vendas-2025.bi  api-estoque  orcamento.xlsx  previsao-demanda.ipynb ...</span>',
+    '<span class="prompt">$</span> status --expedicao',
+    '<span class="ok">✔ 8 tesouros concluídos</span> · <span class="coral">4 em exploração</span> · <span class="dim">último mergulho há 3 dias</span>',
+  ];
+  const tb=document.getElementById('term-body');let li=0;
+  function typeLine(){if(li>=lines.length)return;const d=document.createElement('div');tb.appendChild(d);
+    let i=0;const html=lines[li];
+    const iv=setInterval(()=>{i+=6;d.innerHTML=html.slice(0,i);if(i>=html.length){clearInterval(iv);li++;setTimeout(typeLine,280)}},16)}
+  setTimeout(typeLine,500);
+
+  /* ---------- bolhas ---------- */
+  for(let i=0;i<12;i++){
+    const b=document.createElement('div');b.className='bubble';
+    const s=4+Math.random()*12;b.style.width=b.style.height=s+'px';
+    b.style.left=Math.random()*100+'vw';
+    b.style.animationDuration=(10+Math.random()*16)+'s';
+    b.style.animationDelay=(-Math.random()*20)+'s';
+    document.body.appendChild(b);
+  }
+
+  /* ============================================================
+     NAVEGAÇÃO ENTRE TELAS
+     ============================================================ */
+  const SCREENS=['dashboard','projects','project','login','admin'];
+  const TITLES={dashboard:'Painel',projects:'Projetos',project:'Detalhes do projeto',login:'Acesso restrito',admin:'Área Administrativa'};
+  let authed=false;
+
+  function show(name){
+    SCREENS.forEach(s=>{document.getElementById('screen-'+s).hidden=(s!==name)});
+    document.getElementById('crumb').textContent=TITLES[name]||'Painel';
+    document.querySelectorAll('.rail .nav-item').forEach(n=>{
+      const v=n.dataset.view;
+      const activeView = (name==='projects'&&featuredOnly)?'featured':name;
+      n.classList.toggle('on', v===activeView);
+    });
+    if(name==='projects') applyFilters();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  /* rail */
+  document.querySelectorAll('.rail .nav-item').forEach(n=>{
+    n.addEventListener('click',()=>{
+      if(n.dataset.cat){ openProjects(n.dataset.cat); show('projects'); return; }
+      const v=n.dataset.view;
+      if(v==='featured'){ openProjects('all'); setFeaturedOnly(true); show('projects'); return; }
+      if(v==='admin'){ show(authed?'admin':'login'); return; }
+      show(v||'dashboard');
+    });
+  });
+
+  /* botões com data-go / data-cat-go */
+  document.addEventListener('click',e=>{
+    const go=e.target.closest('[data-go]');
+    if(go){ const v=go.dataset.go; if(v==='featured'){openProjects('all');setFeaturedOnly(true);} show(v); return; }
+    const cg=e.target.closest('[data-cat-go]');
+    if(cg){ openProjects(cg.dataset.catGo); show('projects'); return; }
+    const tg=e.target.closest('[data-tech-go]');
+    if(tg){ openProjects('all'); setFeaturedOnly(false); document.getElementById('p-tech').value=tg.dataset.techGo; applyFilters(); show('projects'); return; }
+  });
+
+  /* ============================================================
+     FILTROS DE PROJETOS
+     ============================================================ */
+  const grid=document.getElementById('p-grid');
+  const cards=[...grid.querySelectorAll('.pcard')];
+  let featuredOnly=false;
+
+  function setFeaturedOnly(v){
+    featuredOnly=v;
+    const tab=document.querySelector('#projects-sub');
+    tab.textContent=v?'trabalhos selecionados como relevância':'explore todos os projetos cadastrados, com filtros por categoria, tecnologia e status';
+  }
+  function openProjects(cat){
+    document.getElementById('p-cat').value=cat||'all';
+    setFeaturedOnly(false);
+  }
+
+  function applyFilters(){
+    const q=(document.getElementById('p-search').value||'').trim().toLowerCase();
+    const cat=document.getElementById('p-cat').value;
+    const tech=document.getElementById('p-tech').value;
+    const status=document.getElementById('p-status').value;
+    let n=0;
+    cards.forEach(c=>{
+      const okCat=cat==='all'||c.dataset.cat===cat;
+      const okTech=tech==='all'||(c.dataset.tech||'').includes(tech);
+      const okStatus=status==='all'||c.dataset.status===status;
+      const okFeat=!featuredOnly||c.dataset.featured==='1';
+      const okQ=!q||(c.dataset.name||'').includes(q);
+      const visible=okCat&&okTech&&okStatus&&okFeat&&okQ;
+      c.hidden=!visible; if(visible)n++;
+    });
+    document.getElementById('p-count').textContent=`${n} projeto${n!==1?'s':''} encontrado${n!==1?'s':''}`;
+    document.getElementById('p-empty').hidden=n>0;
+    grid.hidden=n===0;
+
+    /* chips de filtros ativos */
+    const chipBox=document.getElementById('p-chips');
+    const labels={excel:'Excel e Planilhas',powerbi:'Power BI e BI',python:'Python e Análise',sql:'SQL e Banco de Dados',
+      api:'APIs e Backend',automacao:'Automação',estudos:'Estudos e Exercícios',outros:'Outros',
+      completed:'Concluídos',in_progress:'Em andamento',paused:'Pausados',planned:'Planejados'};
+    const chips=[];
+    if(cat!=='all')chips.push({k:'cat',t:labels[cat]});
+    if(tech!=='all')chips.push({k:'tech',t:document.getElementById('p-tech').selectedOptions[0].textContent});
+    if(status!=='all')chips.push({k:'status',t:labels[status]});
+    if(q)chips.push({k:'search',t:'"'+q+'"'});
+    if(featuredOnly)chips.push({k:'feat',t:'Em destaque'});
+    chipBox.innerHTML = chips.length
+      ? '<span>Filtros ativos:</span>'+chips.map(c=>`<span class="fchip" data-chip="${c.k}">${c.t} ✕</span>`).join('')
+      : '';
+    chipBox.querySelectorAll('[data-chip]').forEach(el=>el.addEventListener('click',()=>{
+      const k=el.dataset.chip;
+      if(k==='cat')document.getElementById('p-cat').value='all';
+      if(k==='tech')document.getElementById('p-tech').value='all';
+      if(k==='status')document.getElementById('p-status').value='all';
+      if(k==='search')document.getElementById('p-search').value='';
+      if(k==='feat')setFeaturedOnly(false);
+      applyFilters();
+    }));
+  }
+
+  document.getElementById('p-search').addEventListener('input',applyFilters);
+  document.getElementById('p-cat').addEventListener('change',()=>{setFeaturedOnly(false);applyFilters()});
+  document.getElementById('p-tech').addEventListener('change',()=>{setFeaturedOnly(false);applyFilters()});
+  document.getElementById('p-status').addEventListener('change',()=>{setFeaturedOnly(false);applyFilters()});
+  document.getElementById('p-clear').addEventListener('click',()=>{
+    document.getElementById('p-search').value='';
+    document.getElementById('p-cat').value='all';
+    document.getElementById('p-tech').value='all';
+    document.getElementById('p-status').value='all';
+    setFeaturedOnly(false);applyFilters();
+  });
+  document.getElementById('global-search').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ openProjects('all'); document.getElementById('p-search').value=e.target.value; applyFilters(); show('projects'); }
+  });
+
+  /* card de projeto abre o detalhe */
+  grid.addEventListener('click',e=>{ if(e.target.closest('.pcard')) show('project'); });
+
+  /* ============================================================
+     ABAS DO DETALHE DO PROJETO
+     ============================================================ */
+  document.getElementById('project-tabs').addEventListener('click',e=>{
+    const b=e.target.closest('.utab'); if(!b)return;
+    document.querySelectorAll('#project-tabs .utab').forEach(t=>t.classList.toggle('on',t===b));
+    document.querySelectorAll('#screen-project .uview[data-view]').forEach(v=>v.hidden=(v.dataset.view!==b.dataset.utab));
+  });
+
+  /* seleção de célula na planilha */
+  const sheet=document.querySelector('.sheet-table');
+  if(sheet){
+    sheet.addEventListener('click',e=>{
+      const td=e.target.closest('td'); if(!td)return;
+      sheet.querySelectorAll('td.sel').forEach(c=>c.classList.remove('sel'));
+      td.classList.add('sel');
+      const tr=td.parentElement;
+      const colIndex=[...tr.children].indexOf(td);
+      const rowIndex=[...sheet.querySelectorAll('tbody tr')].indexOf(tr);
+      let ref=''; let n=colIndex;
+      while(n>0){ const rem=(n-1)%26; ref=String.fromCharCode(65+rem)+ref; n=Math.floor((n-1)/26); }
+      ref=ref+(rowIndex+1);
+      document.getElementById('fx-ref').textContent=ref;
+      document.getElementById('fx-val').textContent=td.textContent.trim()||'(vazio)';
+    });
+  }
+  document.querySelectorAll('.sheet-tabs button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.sheet-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+    toast('Planilha: aba “'+b.textContent+'”');
+  }));
+
+  /* seletor de planilhas do projeto (arquivo enviado vs. link externo) */
+  document.querySelectorAll('#screen-project .wb-row[data-wb]').forEach(r=>r.addEventListener('click',()=>{
+    document.querySelectorAll('#screen-project .wb-row[data-wb]').forEach(x=>x.classList.toggle('on',x===r));
+    toast(r.dataset.wb==='1'
+      ? 'Planilha externa aberta em nova aba · somente leitura.'
+      : 'Planilha carregada: '+r.querySelector('.nm').textContent);
+  }));
+
+  /* upload de planilha no modal admin */
+  const upzone=document.getElementById('modal-upload');
+  if(upzone)upzone.addEventListener('click',()=>toast('XLSX interpretado no servidor · 1.482 linhas e 3 abas importadas.'));
+
+  /* endpoints */
+  document.getElementById('ep-list').addEventListener('click',e=>{
+    const b=e.target.closest('.ep'); if(!b)return;
+    document.querySelectorAll('#ep-list .ep').forEach(x=>x.classList.toggle('on',x===b));
+    toast('Endpoint selecionado: '+b.querySelector('.t').textContent);
+  });
+  document.getElementById('ep-run').addEventListener('click',()=>{
+    const code=document.getElementById('ep-code');
+    code.textContent='200 OK';code.classList.remove('bad');
+    toast('Requisição executada · 200 OK · 142ms');
+  });
+
+  /* ============================================================
+     ABAS DO PAINEL ADMIN
+     ============================================================ */
+  document.getElementById('admin-tabs').addEventListener('click',e=>{
+    const b=e.target.closest('.utab'); if(!b)return;
+    document.querySelectorAll('#admin-tabs .utab').forEach(t=>t.classList.toggle('on',t===b));
+    document.querySelectorAll('#screen-admin .uview[data-avec]').forEach(v=>v.hidden=(v.dataset.avec!==b.dataset.atab));
+  });
+
+  /* login */
+  document.getElementById('login-submit').addEventListener('click',()=>{
+    const u=document.getElementById('login-user').value.trim();
+    const p=document.getElementById('login-pass').value.trim();
+    if(u==='admin'&&p==='DataHub@2025'){
+      authed=true;
+      document.getElementById('login-err').hidden=true;
+      document.getElementById('auth-chip').textContent='● admin · submerso';
+      show('admin'); toast('Bem-vindo, admin. Acesso liberado.');
+    }else{
+      const err=document.getElementById('login-err');
+      document.getElementById('login-err-text').textContent='Credenciais inválidas. Use admin / DataHub@2025.';
+      err.hidden=false;
+    }
+  });
+  document.getElementById('admin-logout').addEventListener('click',()=>{
+    authed=false;
+    document.getElementById('auth-chip').textContent='● submerso';
+    document.getElementById('login-pass').value='';
+    show('login'); toast('Sessão encerrada.');
+  });
+
+  /* modal de novo projeto */
+  const modal=document.getElementById('project-modal');
+  document.getElementById('new-project').addEventListener('click',()=>modal.classList.add('on'));
+  document.getElementById('modal-close').addEventListener('click',()=>modal.classList.remove('on'));
+  document.getElementById('modal-cancel').addEventListener('click',()=>modal.classList.remove('on'));
+  document.getElementById('modal-save').addEventListener('click',()=>{modal.classList.remove('on');toast('Projeto salvo com sucesso.');});
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('on');});
+  document.querySelectorAll('.switch').forEach(s=>s.addEventListener('click',()=>s.classList.toggle('on')));
+
+  /* tema */
+  document.getElementById('theme-toggle').addEventListener('click',()=>{
+    document.body.classList.toggle('light');
+    document.getElementById('theme-toggle').textContent=document.body.classList.contains('light')?'🌙':'☀';
+  });
+
+  /* toast */
+  let toastTimer;
+  function toast(msg){
+    const t=document.getElementById('toast');
+    t.innerHTML='<span>🫧</span><span>'+msg+'</span>';
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>t.classList.remove('on'),2600);
+  }
+
+  applyFilters();
+</script>
+</body>
+</html>

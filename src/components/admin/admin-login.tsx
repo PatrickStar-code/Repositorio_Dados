@@ -31,7 +31,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-8">
+    <div className="login-wrap flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
         <button
           onClick={() => go({ name: 'dashboard' })}
@@ -41,8 +41,8 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
           Voltar ao início
         </button>
 
-        <Card className="overflow-hidden border-border/60 bg-card/60 p-0">
-          <div className="relative flex flex-col items-center gap-3 bg-gradient-to-br from-primary/15 via-card to-sky-500/10 p-8 text-center">
+        <Card className="login-card overflow-hidden border-border/60 bg-card/60 p-0 glass-card">
+          <div className="login-head relative flex flex-col items-center gap-3 bg-gradient-to-br from-primary/15 via-card to-sky-500/10 p-8 text-center">
             <div className="absolute inset-0 bg-grid opacity-20" />
             <div className="relative flex h-14 w-14 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-primary shadow-lg shadow-primary/20">
               <ShieldCheck className="h-7 w-7" />
@@ -53,7 +53,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
             </div>
           </div>
 
-          <form onSubmit={submit} className="space-y-4 p-6">
+          <form onSubmit={submit} className="login-body space-y-4 p-6">
             <div className="space-y-1.5">
               <Label htmlFor="username" className="text-xs">Usuário</Label>
               <div className="relative">
@@ -87,7 +87,10 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
             </div>
 
             {error && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>
+              <div className="err flex items-center gap-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <span>⚠</span>
+                <span>{error}</span>
+              </div>
             )}
 
             <Button type="submit" disabled={loading} className="w-full gap-2">
@@ -95,7 +98,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
               Entrar
             </Button>
 
-            <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+            <div className="demo-note rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
               <span className="font-medium text-foreground">Credenciais de demonstração:</span>
               <br />
               Usuário: <code className="text-foreground">admin</code> · Senha: <code className="text-foreground">DataHub@2025</code>
