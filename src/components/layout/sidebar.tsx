@@ -88,18 +88,18 @@ function NavButton({
     <button
       onClick={onClick}
       className={cn(
-        'group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+        'group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors relative overflow-hidden',
         collapsed && 'justify-center px-0',
         active
-          ? 'bg-primary/15 text-primary-foreground'
+          ? 'bg-primary/25 text-primary-foreground shadow-[0_0_0_1px_var(--primary)] before:absolute before:inset-0 before:bg-gradient-to-r before:from-primary/20 before:to-transparent'
           : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
       title={collapsed ? label : undefined}
     >
-      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} />
-      {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
+      <Icon className={cn('h-4 w-4 shrink-0 relative z-10', active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} />
+      {!collapsed && <span className="flex-1 truncate text-left relative z-10">{label}</span>}
       {!collapsed && badge !== undefined && (
-        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{badge}</span>
+        <span className="relative z-10 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{badge}</span>
       )}
     </button>
   )
@@ -181,18 +181,18 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
                   key={c.id}
                   onClick={() => go({ name: 'projects', category: c.slug })}
                   className={cn(
-                    'group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+                    'group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors relative overflow-hidden',
                     collapsed && 'justify-center px-0',
                     active
-                      ? 'bg-primary/15 text-primary-foreground'
+                      ? 'bg-primary/25 text-primary-foreground shadow-[0_0_0_1px_var(--primary)] before:absolute before:inset-0 before:bg-gradient-to-r before:from-primary/20 before:to-transparent'
                       : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                   )}
-                  title={collapsed ? c.name : undefined}
+                  title={collapsed ? (c.name ?? undefined) : undefined}
                 >
-                  <CategoryIcon name={c.icon} className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} />
-                  {!collapsed && <span className="flex-1 truncate text-left">{c.name}</span>}
+                  <CategoryIcon name={c.icon} className={cn('h-4 w-4 shrink-0 relative z-10', active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} />
+                  {!collapsed && <span className="flex-1 truncate text-left relative z-10">{c.name}</span>}
                   {!collapsed && c.projectCount !== undefined && (
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{c.projectCount}</span>
+                    <span className="relative z-10 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{c.projectCount}</span>
                   )}
                 </button>
               )
