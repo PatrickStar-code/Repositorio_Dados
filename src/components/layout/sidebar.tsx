@@ -123,17 +123,9 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
   return (
     <div className="flex h-full flex-col bg-sidebar">
       {/* Brand */}
-      <div className={cn('flex h-16 items-center gap-3 border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
-        <button onClick={() => go({ name: 'dashboard' })} className="flex items-center gap-3" aria-label="Patrick Data início">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-sky-500 text-primary-foreground shadow-lg shadow-primary/20">
-            <span className="font-mono text-sm font-bold">PD</span>
-          </div>
-          {!collapsed && (
-            <div className="min-w-0 text-left">
-              <div className="truncate text-sm font-semibold text-sidebar-foreground">Patrick<b className="text-primary">Data</b></div>
-              <div className="truncate text-[11px] text-muted-foreground">Portfólio de Dados</div>
-            </div>
-          )}
+      <div className={cn('flex h-16 items-center justify-center border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
+        <button onClick={() => go({ name: 'dashboard' })} className="flex items-center justify-center" aria-label="Patrick Data início">
+          <img src="/logo.png" alt="Logo Patrick Data" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
         </button>
       </div>
 

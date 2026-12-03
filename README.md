@@ -11,6 +11,14 @@ Planilhas XLSX, XLS, CSV e TSV enviadas em projetos da categoria Excel são
 interpretadas no servidor e exibidas diretamente no projeto, com abas, grade,
 referências de células, fórmulas e estilos disponíveis no arquivo.
 
+## Melhorias recentes (2026-12-03)
+
+- **Responsividade**: dashboard totalmente adaptado para mobile — mascot reposicionado, gráficos (bar/donut) com altura/dimensões fluidas, KPIs e timeline compactos
+- **Tema**: tokens semânticos unificados em `globals.css` para dark/light; light theme completo com charts, glass, sidebar
+- **Acessibilidade**: item ativo do sidebar com contraste correto (texto branco sobre teal); coral removido, substituído por teal/sky
+- **Elementos globais**: bolhas animadas em todas as páginas; algas removidas
+- **Bug fixes**: `ProjectCardItem` protege contra `technologies` undefined; API dashboard retorna `projectCount` tipado
+
 ## Visualização de planilhas
 
 Administradores podem enviar planilhas na aba de conteúdo de um projeto Excel.
