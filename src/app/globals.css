@@ -45,30 +45,31 @@
 
 /* ============================================================
    OCEAN/ABYSS THEME — Patrick Data (Aquário Abissal)
-   Dark theme — default, deep ocean palette with teal/coral accents
+   Shared semantic tokens, overridden per-theme below
    ============================================================ */
 
 :root {
   --radius: 0.7rem;
 
-  /* Abyss depth gradients */
+  /* Abyss depth gradients (dark theme) */
   --abyss-0: #06466B;
   --abyss-1: #03385C;
   --abyss-2: #012A4A;
   --abyss-3: #011C35;
 
-  /* Glass morphism */
+  /* Surface gradients (light theme) */
+  --surface-0: #DCEFF2;
+  --surface-1: #C6E4E9;
+  --surface-2: #AED6DE;
+  --surface-3: #9CCBD6;
+
+  /* Glass morphism base */
   --glass: rgba(248, 250, 252, 0.045);
   --glass-2: rgba(248, 250, 252, 0.075);
   --stroke: rgba(46, 196, 182, 0.28);
   --stroke-soft: rgba(248, 250, 252, 0.10);
 
-  /* Text colors */
-  --ink: #F8FAFC;
-  --ink-dim: #B8CEDF;
-  --ink-faint: #7FA0B8;
-
-  /* Accent colors */
+  /* Accent palette */
   --teal: #2EC4B6;
   --coral: #FF7F50;
   --sand: #F4EBD0;
@@ -80,46 +81,28 @@
 
   /* Gradients */
   --grad: linear-gradient(90deg, var(--teal), var(--coral));
+  --grad-teal-sky: linear-gradient(90deg, var(--teal), var(--blue));
 
   /* Monospace font for terminal/code */
   --mono: 'VT323', ui-monospace, Menlo, monospace;
-
-  /* Light theme (optional) */
-  --background: oklch(0.16 0.025 255);
-  --foreground: oklch(0.96 0.01 240);
-  --card: oklch(0.205 0.03 255);
-  --card-foreground: oklch(0.96 0.01 240);
-  --popover: oklch(0.22 0.035 255);
-  --popover-foreground: oklch(0.96 0.01 240);
-  --primary: oklch(0.62 0.21 255);
-  --primary-foreground: oklch(0.985 0.005 240);
-  --secondary: oklch(0.26 0.04 255);
-  --secondary-foreground: oklch(0.96 0.01 240);
-  --muted: oklch(0.24 0.035 255);
-  --muted-foreground: oklch(0.68 0.03 250);
-  --accent: oklch(0.3 0.06 250);
-  --accent-foreground: oklch(0.96 0.01 240);
-  --destructive: oklch(0.65 0.22 25);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.21 255);
-  --chart-1: oklch(0.62 0.21 255);
-  --chart-2: oklch(0.7 0.17 210);
-  --chart-3: oklch(0.6 0.2 180);
-  --chart-4: oklch(0.55 0.2 290);
-  --chart-5: oklch(0.68 0.2 150);
-  --sidebar: oklch(0.14 0.03 258);
-  --sidebar-foreground: oklch(0.92 0.01 240);
-  --sidebar-primary: oklch(0.62 0.21 255);
-  --sidebar-primary-foreground: oklch(0.985 0.005 240);
-  --sidebar-accent: oklch(0.24 0.045 255);
-  --sidebar-accent-foreground: oklch(0.96 0.01 240);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.62 0.21 255);
 }
 
-/* Dark theme overrides with ocean palette */
+/* ============================================================
+   DARK THEME — Deep ocean / abyss
+   ============================================================ */
 .dark {
+  /* Text */
+  --ink: #F8FAFC;
+  --ink-dim: #B8CEDF;
+  --ink-faint: #7FA0B8;
+
+  /* Glass */
+  --glass: rgba(248, 250, 252, 0.045);
+  --glass-2: rgba(248, 250, 252, 0.075);
+  --stroke: rgba(46, 196, 182, 0.28);
+  --stroke-soft: rgba(248, 250, 252, 0.10);
+
+  /* Semantic colors */
   --background: var(--abyss-3);
   --foreground: var(--ink);
   --card: var(--abyss-2);
@@ -127,7 +110,7 @@
   --popover: var(--abyss-2);
   --popover-foreground: var(--ink);
   --primary: var(--teal);
-  --primary-foreground: var(--abyss-3);
+  --primary-foreground: var(--ink);
   --secondary: var(--abyss-1);
   --secondary-foreground: var(--ink);
   --muted: var(--abyss-1);
@@ -139,42 +122,53 @@
   --border: var(--stroke-soft);
   --input: var(--stroke-soft);
   --ring: var(--teal);
+
+  /* Charts */
   --chart-1: var(--teal);
   --chart-2: var(--coral);
   --chart-3: var(--blue);
   --chart-4: var(--violet);
   --chart-5: var(--amber);
+
+  /* Sidebar */
   --sidebar: rgba(1, 22, 40, 0.55);
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--teal);
-  --sidebar-primary-foreground: var(--abyss-3);
+  --sidebar-primary-foreground: var(--ink);
   --sidebar-accent: var(--glass-2);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--stroke-soft);
   --sidebar-ring: var(--teal);
 }
 
-/* Light theme — ocean surface */
+/* ============================================================
+   LIGHT THEME — Ocean surface / shallow water
+   ============================================================ */
 .light {
+  /* Text */
   --ink: #0A2236;
   --ink-dim: #2C4A60;
   --ink-faint: #5A7B92;
-  --glass: rgba(255, 255, 255, 0.55);
-  --glass-2: rgba(255, 255, 255, 0.78);
+
+  /* Glass */
+  --glass: rgba(2, 42, 74, 0.08);
+  --glass-2: rgba(2, 42, 74, 0.14);
   --stroke: rgba(2, 74, 110, 0.22);
   --stroke-soft: rgba(2, 42, 74, 0.12);
-  --background: #DCEFF2;
-  --foreground: #0A2236;
+
+  /* Semantic colors */
+  --background: var(--surface-0);
+  --foreground: var(--ink);
   --card: rgba(255, 255, 255, 0.8);
-  --card-foreground: #0A2236;
+  --card-foreground: var(--ink);
   --popover: rgba(255, 255, 255, 0.9);
-  --popover-foreground: #0A2236;
+  --popover-foreground: var(--ink);
   --primary: var(--teal);
   --primary-foreground: #ffffff;
-  --secondary: #C6E4E9;
-  --secondary-foreground: #0A2236;
-  --muted: #AED6DE;
-  --muted-foreground: #5A7B92;
+  --secondary: var(--surface-1);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-faint);
   --accent: var(--teal);
   --accent-foreground: #ffffff;
   --destructive: var(--rose);
@@ -182,16 +176,28 @@
   --border: var(--stroke-soft);
   --input: var(--stroke-soft);
   --ring: var(--teal);
+
+  /* Charts */
+  --chart-1: var(--teal);
+  --chart-2: var(--coral);
+  --chart-3: var(--blue);
+  --chart-4: var(--violet);
+  --chart-5: var(--amber);
+
+  /* Sidebar */
   --sidebar: rgba(255, 255, 255, 0.6);
-  --sidebar-foreground: #0A2236;
+  --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--teal);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: rgba(255, 255, 255, 0.78);
-  --sidebar-accent-foreground: #0A2236;
+  --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--stroke-soft);
   --sidebar-ring: var(--teal);
 }
 
+/* ============================================================
+   BASE STYLES
+   ============================================================ */
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -199,21 +205,26 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
+    min-height: 100vh;
+  }
+  .dark body {
     background:
       radial-gradient(1000px 480px at 80% -8%, rgba(46, 196, 182, 0.14), transparent 60%),
       radial-gradient(800px 400px at 12% 20%, rgba(255, 127, 80, 0.07), transparent 60%),
       linear-gradient(180deg, var(--abyss-0) 0%, var(--abyss-1) 34%, var(--abyss-2) 68%, var(--abyss-3) 100%);
     background-attachment: fixed;
-    min-height: 100vh;
   }
   .light body {
     background:
       radial-gradient(1000px 480px at 80% -8%, rgba(46, 196, 182, 0.20), transparent 60%),
       radial-gradient(800px 400px at 12% 20%, rgba(255, 127, 80, 0.14), transparent 60%),
-      linear-gradient(180deg, #DCEFF2 0%, #C6E4E9 38%, #AED6DE 72%, #9CCBD6 100%);
+      linear-gradient(180deg, var(--surface-0) 0%, var(--surface-1) 38%, var(--surface-2) 72%, var(--surface-3) 100%);
   }
 }
 
+/* ============================================================
+   UTILITIES
+   ============================================================ */
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
@@ -275,13 +286,6 @@
       transform: translateY(-112vh) translateX(3vw);
       opacity: 0;
     }
-  }
-  .bg-weed {
-    position: fixed;
-    bottom: 0;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0.7;
   }
 
   /* Glass card */
@@ -371,6 +375,12 @@
     transition: 0.25s;
     pointer-events: none;
   }
+  .light .toast {
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--ink);
+    border-color: var(--stroke);
+    box-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.15);
+  }
   .toast.on {
     opacity: 1;
     transform: translateY(0);
@@ -389,6 +399,9 @@
     padding: 30px 16px;
     overflow: auto;
   }
+  .light .modal-back {
+    background: rgba(10, 34, 54, 0.55);
+  }
   .modal-back.on {
     display: flex;
   }
@@ -403,6 +416,7 @@
   }
   .light .modal {
     background: #F2FAFC;
+    border-color: var(--stroke);
   }
 
   /* Switch toggle */
@@ -416,6 +430,9 @@
     flex: none;
     border: 1px solid var(--stroke-soft);
     transition: 0.15s;
+  }
+  .light .switch {
+    background: rgba(2, 42, 74, 0.12);
   }
   .switch::after {
     content: "";
