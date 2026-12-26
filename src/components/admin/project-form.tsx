@@ -582,7 +582,7 @@ function MaterialEditor({ projectId, materials, onChange }: { projectId: string;
         <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
           <Input value={editing.title ?? ''} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="Título" className="h-8 text-xs" />
           <div className="grid grid-cols-2 gap-2">
-            <Select value={editing.type} onValueChange={(v) => setEditing({ ...editing, type: v })}>
+            <Select value={editing.type} onValueChange={(v) => setEditing({ ...editing, type: v as StudyMaterialView['type'] })}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(typeLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
@@ -717,7 +717,7 @@ function PowerBiEditor({ projectId, config, onChange }: { projectId: string; con
         </Field>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Tipo de acesso">
-            <Select value={accessType} onValueChange={setAccessType}>
+            <Select value={accessType} onValueChange={(v) => setAccessType(v as 'public' | 'authenticated')}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="public">Público (dados anonimizados)</SelectItem>
@@ -744,7 +744,7 @@ function PowerBiEditor({ projectId, config, onChange }: { projectId: string; con
 // ---------- File editor ----------
 function FileEditor({ projectId, files, onChange }: { projectId: string; files: ProjectFileView[]; onChange: (f: ProjectFileView[]) => void }) {
   const { toast } = useToast()
-  const [editing, setEditing] = useState<Partial<ProjectFileView> & { downloadUrl?: string } | null>(null)
+  const [editing, setEditing] = useState<Partial<ProjectFileView> | null>(null)
 
   const blank = (): Partial<ProjectFileView> => ({ name: '', fileName: '', fileType: 'script', description: '', downloadUrl: '' })
 

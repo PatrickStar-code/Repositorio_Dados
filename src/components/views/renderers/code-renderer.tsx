@@ -178,7 +178,7 @@ export function CodeRenderer({ project }: { project: ProjectDetail; canEdit: boo
                         <CodeBlock
                           code={content}
                           language={extToLang(f.fileName ?? '')}
-                          title={f.fileName}
+                          title={f.fileName ?? undefined}
                           maxHeight="28rem"
                         />
                       )}
