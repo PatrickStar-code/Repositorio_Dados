@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { useAppCache } from '@/store/app-cache'
 import { AdminLogin } from './admin-login'
 import { AdminPanel } from './admin-panel'
-import { LoadingState } from '@/components/shared/states'
+import { AdminTableSkeleton } from '@/components/shared/skeletons'
 
 export function AdminView() {
   const authenticated = useAppCache((s) => s.authenticated)
@@ -17,7 +17,7 @@ export function AdminView() {
     }
   }, [authenticated, loadSession, setAuthenticated])
 
-  if (authenticated === null) return <LoadingState message="Verificando acesso..." />
+  if (authenticated === null) return <AdminTableSkeleton rows={4} />
   if (!authenticated) return <AdminLogin onSuccess={() => setAuthenticated(true)} />
   return <AdminPanel onLogout={() => setAuthenticated(false)} />
 }

@@ -4,6 +4,7 @@ import { memo, useEffect } from 'react'
 import { useNav } from '@/store/nav'
 import { useAppCache } from '@/store/app-cache'
 import { CategoryIcon } from '@/components/shared/category-icon'
+import { SidebarCategoriesSkeleton } from '@/components/shared/skeletons'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -111,10 +112,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
         )}
         <div className="space-y-1">
           {loading ? (
-            <div className={cn('flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground', collapsed && 'justify-center')}>
-              <Loader2 className="h-3 w-3 animate-spin" />
-              {!collapsed && 'Carregando...'}
-            </div>
+            <SidebarCategoriesSkeleton collapsed={collapsed} />
           ) : (
             categories.map((c) => {
               const active = view.name === 'projects' && 'category' in view && view.category === c.slug

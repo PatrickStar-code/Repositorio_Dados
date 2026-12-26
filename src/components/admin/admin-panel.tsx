@@ -5,7 +5,8 @@ import { api } from '@/lib/api-client'
 import { useNav } from '@/store/nav'
 import { useAppCache } from '@/store/app-cache'
 import type { ProjectCard } from '@/lib/types'
-import { LoadingState, ErrorState } from '@/components/shared/states'
+import { ErrorState } from '@/components/shared/states'
+import { AdminTableSkeleton } from '@/components/shared/skeletons'
 import { StatusBadge } from '@/components/shared/badges'
 import { formatDate } from '@/lib/constants'
 import { CategoryIcon } from '@/components/shared/category-icon'
@@ -320,7 +321,7 @@ function AdminPanelContent({ onLogout }: { onLogout: () => void }) {
     go({ name: 'dashboard' })
   }
 
-  if (loading) return <LoadingState message="Carregando painel..." />
+  if (loading) return <AdminTableSkeleton />
   if (error) return <ErrorState message={error} onRetry={reload} />
 
   return (
@@ -449,7 +450,11 @@ function AdminPanelContent({ onLogout }: { onLogout: () => void }) {
       {editing.open && (
         <ProjectForm
           projectId={editing.id}
-          onClose={() => setEditing({ id: null, open: false })}
+          onClose={() => {
+            // Sub-resources (planilhas, endpoints...) are saved independently inside the modal
+            invalidatePortfolio()
+            setEditing({ id: null, open: false })
+          }}
           onSaved={(savedProject) => {
             upsertProject(savedProject)
             invalidatePortfolio()

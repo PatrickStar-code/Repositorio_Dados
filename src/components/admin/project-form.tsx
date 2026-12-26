@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { api } from '@/lib/api-client'
 import type { ProjectCard, ProjectDetail, ApiEndpointView, StudyMaterialView, ExcelFileView, ProjectFileView, PowerBiConfigView } from '@/lib/types'
 import { useAdminData } from './admin-data-context'
+import { FormSkeleton } from '@/components/shared/skeletons'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -211,8 +212,8 @@ export function ProjectForm({
         </div>
 
         {loading ? (
-          <div className="flex flex-1 items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <div className="flex-1">
+            <FormSkeleton />
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin px-5 py-4">

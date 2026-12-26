@@ -5,6 +5,7 @@ import type { ProjectDetail, ProjectFileView } from '@/lib/types'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CodeBlock } from '@/components/shared/code-block'
+import { ContentBlockSkeleton } from '@/components/shared/skeletons'
 import { cn } from '@/lib/utils'
 import {
   FileCode2,
@@ -169,9 +170,7 @@ export function CodeRenderer({ project }: { project: ProjectDetail; canEdit: boo
                   {viewing === f.id && (
                     <div className="mt-3">
                       {loadingContent ? (
-                        <div className="flex items-center gap-2 rounded-md bg-muted/30 px-3 py-6 text-xs text-muted-foreground">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Carregando conteúdo...
-                        </div>
+                        <ContentBlockSkeleton lines={8} />
                       ) : contentError ? (
                         <div className="rounded-md bg-destructive/10 px-3 py-4 text-xs text-destructive">{contentError}</div>
                       ) : (

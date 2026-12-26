@@ -28,6 +28,7 @@ import {
   Activity as ActivityIcon,
 } from 'lucide-react'
 import { ProjectCardItem } from '@/components/shared/project-card'
+import { DashboardSkeleton } from '@/components/shared/skeletons'
 
 const STATUS_COLORS: Record<string, string> = {
   completed: '#34d399',
@@ -131,12 +132,7 @@ export function DashboardView() {
   }, [data])
 
   if (loading && !data) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm">Carregando painel...</p>
-      </div>
-    )
+    return <DashboardSkeleton />
   }
   if (error || !data) {
     return (
