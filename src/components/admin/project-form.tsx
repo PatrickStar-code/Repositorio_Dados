@@ -195,8 +195,8 @@ export function ProjectForm({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-4xl overflow-hidden border-border/60 p-0">
-        <div className="flex items-center justify-between border-b border-border/60 bg-card/40 px-5 py-3">
+      <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col gap-0 overflow-hidden border-border/60 p-0">
+        <div className="flex shrink-0 items-center justify-between border-b border-border/60 bg-card/40 px-5 py-3">
           <div>
             <DialogTitle className="text-base font-semibold text-foreground">
               {projectId ? 'Editar projeto' : 'Novo projeto'}
@@ -211,11 +211,11 @@ export function ProjectForm({
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
+          <div className="flex flex-1 items-center justify-center py-20">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : (
-          <div className="max-h-[calc(92vh-7rem)] overflow-y-auto scrollbar-thin px-5 py-4">
+          <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin px-5 py-4">
             <div className="space-y-6">
               {/* Basic */}
               <FormSection title="Informações básicas">
@@ -365,9 +365,9 @@ export function ProjectForm({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 border-t border-border/60 bg-card/40 px-5 py-3">
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button onClick={save} disabled={saving} className="gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-card/95 px-5 py-3">
+          <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="button" onClick={save} disabled={saving || categories.length === 0} className="gap-2">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {projectId ? 'Salvar alterações' : 'Criar projeto'}
           </Button>
