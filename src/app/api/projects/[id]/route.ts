@@ -4,6 +4,7 @@ import { isAuthenticated } from '@/lib/auth'
 import { serializeProject, serializeProjectCard } from '@/lib/serializers'
 import { canReadProject } from '@/lib/visibility'
 import { normalizeUniqueNames } from '@/lib/slug'
+import { invalidatePortfolioServerCache } from '@/lib/server-data'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -154,6 +155,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       },
     })
 
+    invalidatePortfolioServerCache()
     return NextResponse.json({ project: serializeProjectCard(updated) })
   } catch (e) {
     console.error('Update project error:', e)
@@ -170,6 +172,7 @@ export async function DELETE(_req: NextRequest, { params }: RouteParams) {
     const project = await db.project.findUnique({ where: { id } })
     if (!project) return NextResponse.json({ error: 'Projeto não encontrado.' }, { status: 404 })
     await db.project.delete({ where: { id } })
+    invalidatePortfolioServerCache()
     return NextResponse.json({ ok: true })
   } catch (e) {
     console.error('Delete project error:', e)

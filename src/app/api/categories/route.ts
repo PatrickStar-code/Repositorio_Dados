@@ -3,19 +3,11 @@ import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
 import { slugify } from '@/lib/slug'
+import { getCategoriesData, invalidatePortfolioServerCache } from '@/lib/server-data'
 
 export async function GET() {
-  const categories = await db.category.findMany({
-    orderBy: { order: 'asc' },
-    include: { _count: { select: { projects: true } } },
-  })
-  return NextResponse.json({
-    categories: categories.map((c) => ({
-      ...c,
-      projectCount: c._count.projects,
-      _count: undefined,
-    })),
-  })
+  const categories = await getCategoriesData()
+  return NextResponse.json({ categories })
 }
 
 export async function POST(req: NextRequest) {
@@ -37,6 +29,7 @@ export async function POST(req: NextRequest) {
         order: order ?? 0,
       },
     })
+    invalidatePortfolioServerCache()
     return NextResponse.json({ category: { ...category, projectCount: 0 } }, { status: 201 })
   } catch {
     return NextResponse.json({ error: 'Categoria já existe ou dados inválidos.' }, { status: 400 })

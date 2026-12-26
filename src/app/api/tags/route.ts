@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
 import { slugify } from '@/lib/slug'
+import { invalidatePortfolioServerCache } from '@/lib/server-data'
 
 export async function GET() {
   const tags = await db.tag.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { projects: true } } } })
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest) {
   if (!cleanName || !resolvedSlug) return NextResponse.json({ error: 'Nome obrigatório.' }, { status: 400 })
   try {
     const tag = await db.tag.create({ data: { name: cleanName, slug: resolvedSlug } })
+    invalidatePortfolioServerCache()
     return NextResponse.json({ tag: { ...tag, projectCount: 0 } }, { status: 201 })
   } catch {
     return NextResponse.json({ error: 'Tag já existe.' }, { status: 400 })

@@ -4,8 +4,9 @@ import { isAuthenticated } from '@/lib/auth'
 import { serializeProjectCard } from '@/lib/serializers'
 import { publicProjectWhere } from '@/lib/visibility'
 import { slugify, normalizeUniqueNames } from '@/lib/slug'
+import { invalidatePortfolioServerCache } from '@/lib/server-data'
 
-// GET /api/projects?category=&technology=&status=&search=&featured=&limit=
+// GET /api/projects?category=&technology=&status=&search=&featured=&limit=&offset=
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const category = url.searchParams.get('category')
@@ -13,33 +14,64 @@ export async function GET(req: NextRequest) {
   const status = url.searchParams.get('status')
   const search = url.searchParams.get('search')?.trim()
   const featured = url.searchParams.get('featured')
+  const rawLimit = url.searchParams.get('limit')
+  const rawOffset = url.searchParams.get('offset')
   const includePrivate = await isAuthenticated()
 
   const where: Record<string, unknown> = {}
   if (!includePrivate) Object.assign(where, publicProjectWhere)
-  if (category) where.category = { slug: category }
+  if (category === 'featured') where.isFeatured = true
+  else if (category) where.category = { slug: category }
   if (status) where.status = status
   if (featured === 'true') where.isFeatured = true
   if (technology) where.technologies = { some: { technology: { slug: technology } } }
   if (search) {
     where.OR = [
-      { name: { contains: search } },
-      { summary: { contains: search } },
-      { description: { contains: search } },
+      { name: { contains: search, mode: 'insensitive' } },
+      { summary: { contains: search, mode: 'insensitive' } },
+      { description: { contains: search, mode: 'insensitive' } },
     ]
   }
 
+  const parsedLimit = rawLimit ? Number(rawLimit) : null
+  const take = parsedLimit && Number.isFinite(parsedLimit) ? Math.max(1, Math.min(parsedLimit, 200)) : undefined
+  const parsedOffset = rawOffset ? Number(rawOffset) : null
+  const skip = parsedOffset && Number.isFinite(parsedOffset) && parsedOffset > 0 ? Math.floor(parsedOffset) : undefined
+
   const projects = await db.project.findMany({
     where,
-    include: {
-      category: true,
-      technologies: { include: { technology: true } },
-      tags: { include: { tag: true } },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      summary: true,
+      categoryId: true,
+      coverImage: true,
+      status: true,
+      complexity: true,
+      isPublic: true,
+      isFeatured: true,
+      isConfidential: true,
+      githubUrl: true,
+      demoUrl: true,
+      createdAt: true,
+      updatedAt: true,
+      category: { select: { id: true, name: true, slug: true, icon: true } },
+      technologies: { select: { technology: { select: { id: true, name: true, slug: true, color: true } } } },
+      tags: { select: { tag: { select: { id: true, name: true, slug: true } } } },
     },
     orderBy: { updatedAt: 'desc' },
+    take,
+    skip,
   })
 
-  return NextResponse.json({ projects: projects.map(serializeProjectCard) })
+  return NextResponse.json({
+    projects: projects.map((p) => ({
+      ...p,
+      technologies: p.technologies.map((t) => t.technology),
+      tags: p.tags.map((t) => t.tag),
+    })),
+  })
 }
 
 export async function POST(req: NextRequest) {
@@ -151,6 +183,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
+    invalidatePortfolioServerCache()
     return NextResponse.json({ project: serializeProjectCard(project) }, { status: 201 })
   } catch (e) {
     console.error('Create project error:', e)

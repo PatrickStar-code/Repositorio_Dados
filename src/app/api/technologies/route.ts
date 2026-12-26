@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
 import { slugify } from '@/lib/slug'
+import { invalidatePortfolioServerCache } from '@/lib/server-data'
 
 export async function GET() {
   const technologies = await db.technology.findMany({
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
   if (!cleanName || !resolvedSlug) return NextResponse.json({ error: 'Nome obrigatório.' }, { status: 400 })
   try {
     const tech = await db.technology.create({ data: { name: cleanName, slug: resolvedSlug, color: color || null } })
+    invalidatePortfolioServerCache()
     return NextResponse.json({ technology: { ...tech, projectCount: 0 } }, { status: 201 })
   } catch {
     return NextResponse.json({ error: 'Tecnologia já existe.' }, { status: 400 })
