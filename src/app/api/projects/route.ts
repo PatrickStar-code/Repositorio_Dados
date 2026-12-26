@@ -4,74 +4,31 @@ import { isAuthenticated } from '@/lib/auth'
 import { serializeProjectCard } from '@/lib/serializers'
 import { publicProjectWhere } from '@/lib/visibility'
 import { slugify, normalizeUniqueNames } from '@/lib/slug'
-import { invalidatePortfolioServerCache } from '@/lib/server-data'
+import { invalidatePortfolioServerCache, getProjectsData, type ProjectListParams } from '@/lib/server-data'
+import { publicCacheHeaders } from '@/lib/http-cache'
 
 // GET /api/projects?category=&technology=&status=&search=&featured=&limit=&offset=
 export async function GET(req: NextRequest) {
-  const url = new URL(req.url)
-  const category = url.searchParams.get('category')
-  const technology = url.searchParams.get('technology')
-  const status = url.searchParams.get('status')
-  const search = url.searchParams.get('search')?.trim()
-  const featured = url.searchParams.get('featured')
-  const rawLimit = url.searchParams.get('limit')
-  const rawOffset = url.searchParams.get('offset')
+  const sp = new URL(req.url).searchParams
+  const params: ProjectListParams = {}
+  const category = sp.get('category')
+  const technology = sp.get('technology')
+  const status = sp.get('status')
+  const search = sp.get('search')?.trim()
+  if (category) params.category = category
+  if (technology) params.technology = technology
+  if (status) params.status = status
+  if (search) params.search = search.slice(0, 100)
+  if (sp.get('featured') === 'true') params.featured = true
+
+  const limit = Number(sp.get('limit'))
+  if (Number.isFinite(limit) && limit > 0) params.limit = Math.min(Math.floor(limit), 200)
+  const offset = Number(sp.get('offset'))
+  if (Number.isFinite(offset) && offset > 0) params.offset = Math.floor(offset)
+
   const includePrivate = await isAuthenticated()
-
-  const where: Record<string, unknown> = {}
-  if (!includePrivate) Object.assign(where, publicProjectWhere)
-  if (category === 'featured') where.isFeatured = true
-  else if (category) where.category = { slug: category }
-  if (status) where.status = status
-  if (featured === 'true') where.isFeatured = true
-  if (technology) where.technologies = { some: { technology: { slug: technology } } }
-  if (search) {
-    where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
-      { summary: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-    ]
-  }
-
-  const parsedLimit = rawLimit ? Number(rawLimit) : null
-  const take = parsedLimit && Number.isFinite(parsedLimit) ? Math.max(1, Math.min(parsedLimit, 200)) : undefined
-  const parsedOffset = rawOffset ? Number(rawOffset) : null
-  const skip = parsedOffset && Number.isFinite(parsedOffset) && parsedOffset > 0 ? Math.floor(parsedOffset) : undefined
-
-  const projects = await db.project.findMany({
-    where,
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      summary: true,
-      categoryId: true,
-      coverImage: true,
-      status: true,
-      complexity: true,
-      isPublic: true,
-      isFeatured: true,
-      isConfidential: true,
-      githubUrl: true,
-      demoUrl: true,
-      createdAt: true,
-      updatedAt: true,
-      category: { select: { id: true, name: true, slug: true, icon: true } },
-      technologies: { select: { technology: { select: { id: true, name: true, slug: true, color: true } } } },
-      tags: { select: { tag: { select: { id: true, name: true, slug: true } } } },
-    },
-    orderBy: { updatedAt: 'desc' },
-    take,
-    skip,
-  })
-
-  return NextResponse.json({
-    projects: projects.map((p) => ({
-      ...p,
-      technologies: p.technologies.map((t) => t.technology),
-      tags: p.tags.map((t) => t.tag),
-    })),
-  })
+  const projects = await getProjectsData(params, includePrivate)
+  return NextResponse.json({ projects }, { headers: publicCacheHeaders(includePrivate) })
 }
 
 export async function POST(req: NextRequest) {

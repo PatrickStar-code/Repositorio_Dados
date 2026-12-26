@@ -4,10 +4,11 @@ import { isAuthenticated } from '@/lib/auth'
 
 import { slugify } from '@/lib/slug'
 import { getCategoriesData, invalidatePortfolioServerCache } from '@/lib/server-data'
+import { publicCacheHeaders } from '@/lib/http-cache'
 
 export async function GET() {
   const categories = await getCategoriesData()
-  return NextResponse.json({ categories })
+  return NextResponse.json({ categories }, { headers: publicCacheHeaders(false, 60, 300) })
 }
 
 export async function POST(req: NextRequest) {

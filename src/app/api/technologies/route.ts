@@ -3,16 +3,12 @@ import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
 import { slugify } from '@/lib/slug'
-import { invalidatePortfolioServerCache } from '@/lib/server-data'
+import { invalidatePortfolioServerCache, getTechnologiesData } from '@/lib/server-data'
+import { publicCacheHeaders } from '@/lib/http-cache'
 
 export async function GET() {
-  const technologies = await db.technology.findMany({
-    orderBy: { name: 'asc' },
-    include: { _count: { select: { projects: true } } },
-  })
-  return NextResponse.json({
-    technologies: technologies.map((t) => ({ ...t, projectCount: t._count.projects, _count: undefined })),
-  })
+  const technologies = await getTechnologiesData()
+  return NextResponse.json({ technologies }, { headers: publicCacheHeaders(false, 60, 300) })
 }
 
 export async function POST(req: NextRequest) {
