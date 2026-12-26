@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { api } from '@/lib/api-client'
 import type { Category, DashboardData, Technology } from '@/lib/types'
+import { clearClientCache } from '@/lib/client-cache'
 
 export interface InitialAppData {
   categories?: Category[]
@@ -107,6 +108,7 @@ export const useAppCache = create<AppCacheState>((set, get) => ({
 
   setAuthenticated: (authenticated) => {
     // Session changes affect private/confidential visibility across cached views
+    clearClientCache()
     set({
       authenticated,
       dashboard: null,
@@ -134,6 +136,7 @@ export const useAppCache = create<AppCacheState>((set, get) => ({
   },
 
   invalidatePortfolio: () => {
+    clearClientCache()
     set({
       dashboard: null,
       dashboardFetchedAt: 0,

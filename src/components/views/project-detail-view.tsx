@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { api } from '@/lib/api-client'
+import { loadProject, peekProject } from '@/lib/client-cache'
 import { useNav } from '@/store/nav'
 import { useAppCache } from '@/store/app-cache'
 import type { ProjectDetail } from '@/lib/types'
-import { LoadingState, ErrorState } from '@/components/shared/states'
+import { ErrorState } from '@/components/shared/states'
+import { ProjectDetailSkeleton } from '@/components/shared/skeletons'
 import { StatusBadge, ComplexityBadge, TechBadge, ConfidentialBadge } from '@/components/shared/badges'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { formatDate, relativeTime } from '@/lib/constants'
@@ -72,12 +73,15 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
+    // Stale-while-revalidate: show the cached project instantly (prefetched on card hover), refresh in background
+    const cached = peekProject(projectId)
+    setProject(cached ? cached.data : null)
+    setLoading(!cached)
     setError(null)
-    Promise.all([api.project(projectId), loadSession()])
-      .then(([r]) => {
+    Promise.all([loadProject(projectId), loadSession()])
+      .then(([data]) => {
         if (!active) return
-        setProject(r.project)
+        setProject(data)
       })
       .catch((e) => active && setError(e instanceof Error ? e.message : 'Erro ao carregar projeto.'))
       .finally(() => active && setLoading(false))
@@ -88,7 +92,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   const canEdit = Boolean(authenticated)
 
-  if (loading) return <LoadingState message="Carregando projeto..." />
+  if (loading && !project) return <ProjectDetailSkeleton />
   if (error || !project) return <ErrorState message={error || 'Projeto não encontrado.'} onRetry={() => go({ name: 'projects' })} />
 
   const tabLabel = CATEGORY_TAB_LABEL[project.category.slug] ?? 'Conteúdo'

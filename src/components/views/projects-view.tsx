@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNav } from '@/store/nav'
 import { useAppCache } from '@/store/app-cache'
-import { api } from '@/lib/api-client'
+import { loadProjects, peekProjects } from '@/lib/client-cache'
 import type { ProjectCard } from '@/lib/types'
 import { ProjectCardItem } from '@/components/shared/project-card'
-import { LoadingState, ErrorState, EmptyState } from '@/components/shared/states'
+import { ProjectGridSkeleton } from '@/components/shared/skeletons'
+import { ErrorState, EmptyState } from '@/components/shared/states'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -42,8 +43,9 @@ export function ProjectsView() {
 
   const currentView = view.name === 'projects' ? view : { name: 'projects' as const }
 
-  const [projects, setProjects] = useState<ProjectCard[]>([])
-  const [loading, setLoading] = useState(true)
+  // null = nothing to show yet (skeleton). Previous results stay visible (dimmed) while a new query loads.
+  const [projects, setProjects] = useState<ProjectCard[] | null>(null)
+  const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const category = ('category' in currentView && currentView.category) || 'all'
@@ -79,29 +81,33 @@ export function ProjectsView() {
   }, [searchInput, search, category, technology, status, go])
 
   useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
+    let active = true
+    const params = { category, technology, status, search }
+    const cached = peekProjects(params)
+
     setError(null)
-    const params: Record<string, string> = {}
-    if (category !== 'all') params.category = category
-    if (technology !== 'all') params.technology = technology
-    if (status !== 'all') params.status = status
-    if (search) params.search = search
-    api.projects(params, controller.signal)
-      .then((r) => {
-        if (!controller.signal.aborted) {
-          setProjects(r.projects)
-          setLoading(false)
-        }
+    if (cached) {
+      // Instant: from cache, or filtered locally from the cached full list
+      setProjects(cached.data)
+      setPending(false)
+      if (cached.fresh) return
+    } else {
+      setPending(true)
+    }
+
+    loadProjects(params)
+      .then((data) => {
+        if (!active) return
+        setProjects(data)
+        setPending(false)
       })
       .catch((e) => {
-        if (!controller.signal.aborted && (e as Error).name !== 'AbortError') {
-          setError(e instanceof Error ? e.message : 'Erro ao carregar projetos.')
-          setLoading(false)
-        }
+        if (!active) return
+        setError(e instanceof Error ? e.message : 'Erro ao carregar projetos.')
+        setPending(false)
       })
     return () => {
-      controller.abort()
+      active = false
     }
   }, [category, technology, status, search])
 
@@ -246,25 +252,34 @@ export function ProjectsView() {
       )}
 
       {/* Results count */}
-      {!loading && !error && (
-        <div className="count-note mb-4 text-xs text-muted-foreground">
-          {projects.length} projeto{projects.length !== 1 ? 's' : ''} encontrado{projects.length !== 1 ? 's' : ''}
+      {projects && !error && (
+        <div className="count-note mb-4 flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+          {pending ? (
+            <span className="animate-pulse">Buscando...</span>
+          ) : (
+            <>
+              {projects.length} projeto{projects.length !== 1 ? 's' : ''} encontrado{projects.length !== 1 ? 's' : ''}
+            </>
+          )}
         </div>
       )}
 
       {/* Content */}
-      {loading ? (
-        <LoadingState message="Carregando projetos..." />
-      ) : error ? (
+      {error ? (
         <ErrorState message={error} />
-      ) : projects.length === 0 ? (
+      ) : projects === null ? (
+        <ProjectGridSkeleton />
+      ) : projects.length === 0 && !pending ? (
         <EmptyState
           title="Nenhum projeto encontrado"
           description="Ajuste os filtros ou tente outra busca."
           icon={<FolderKanban className="h-10 w-10" />}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={`grid grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 lg:grid-cols-3 ${pending ? 'opacity-50' : 'opacity-100'}`}
+          aria-busy={pending}
+        >
           {projects.map((p) => (
             <ProjectCardItem key={p.id} project={p} />
           ))}

@@ -9,6 +9,7 @@ import { CategoryIcon } from '@/components/shared/category-icon'
 import { formatDate } from '@/lib/constants'
 import { ArrowUpRight, Star, Github } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { prefetchProject } from '@/lib/client-cache'
 
 export const ProjectCardItem = memo(function ProjectCardItem({
   project,
@@ -22,6 +23,8 @@ export const ProjectCardItem = memo(function ProjectCardItem({
   return (
     <Card
       onClick={() => go({ name: 'project', id: project.id })}
+      onMouseEnter={() => prefetchProject(project.id)}
+      onFocus={() => prefetchProject(project.id)}
       className={cn(
         'group relative cursor-pointer overflow-hidden border-border/60 bg-card/60 p-0 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-lg hover:shadow-primary/5',
       )}
