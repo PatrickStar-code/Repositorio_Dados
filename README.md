@@ -27,7 +27,8 @@ referências de células, fórmulas e estilos disponíveis no arquivo.
    - `PROXY_ALLOWED_HOSTS` (opcional): allowlist de hosts permitidos no proxy autenticado.
 2. Instale as dependências: `npm ci` (executa `prisma generate` via `postinstall`).
 3. Aplique as migrações no banco: `npm run db:deploy` (ou `npm run db:migrate` em desenvolvimento).
-4. Inicie a aplicação: `npm run dev`.
+4. (Opcional) Popule categorias, tecnologias, tags e projeto de exemplo executando `prisma/seed.sql` no SQL Editor do Supabase (idempotente).
+5. Inicie a aplicação: `npm run dev`.
 
 ## Scripts disponíveis
 
