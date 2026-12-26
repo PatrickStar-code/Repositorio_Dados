@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loadProject, peekProject } from '@/lib/client-cache'
 import { useNav } from '@/store/nav'
 import { useAppCache } from '@/store/app-cache'
@@ -45,10 +45,10 @@ const CATEGORY_TAB_LABEL: Record<string, string> = {
   outros: 'Arquivos',
 }
 
-function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean) {
+function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean, onMutated: () => void) {
   switch (slug) {
     case 'excel':
-      return <ExcelRenderer project={project} canEdit={canEdit} />
+      return <ExcelRenderer project={project} canEdit={canEdit} onMutated={onMutated} />
     case 'powerbi':
       return <PowerBiRenderer project={project} canEdit={canEdit} />
     case 'api':
@@ -89,6 +89,12 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       active = false
     }
   }, [projectId, loadSession])
+
+  const refreshProject = useCallback(() => {
+    loadProject(projectId, true)
+      .then((data) => setProject(data))
+      .catch(() => {})
+  }, [projectId])
 
   const canEdit = Boolean(authenticated)
 
@@ -240,7 +246,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
         {/* Interactive (category-specific) */}
         <TabsContent value="interactive" className="mt-0">
-          {rendererFor(project.category.slug, project, canEdit)}
+          {rendererFor(project.category.slug, project, canEdit, refreshProject)}
         </TabsContent>
 
         {/* Technologies */}

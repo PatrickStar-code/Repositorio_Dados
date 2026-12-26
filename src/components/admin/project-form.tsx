@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { api } from '@/lib/api-client'
 import type { ProjectCard, ProjectDetail, ApiEndpointView, StudyMaterialView, ExcelFileView, ProjectFileView, PowerBiConfigView } from '@/lib/types'
 import { useAdminData } from './admin-data-context'
+import { useAppCache } from '@/store/app-cache'
 import { FormSkeleton } from '@/components/shared/skeletons'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -618,7 +619,10 @@ function MaterialEditor({ projectId, materials, onChange }: { projectId: string;
 // ---------- Excel editor ----------
 function ExcelEditor({ projectId, files, onChange }: { projectId: string; files: ExcelFileView[]; onChange: (f: ExcelFileView[]) => void }) {
   const { toast } = useToast()
+  const invalidatePortfolio = useAppCache((s) => s.invalidatePortfolio)
   const [uploading, setUploading] = useState(false)
+  const [addingExternal, setAddingExternal] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const onUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -626,10 +630,10 @@ function ExcelEditor({ projectId, files, onChange }: { projectId: string; files:
     setUploading(true)
     try {
       const res = await api.upload(file, projectId, file.name.replace(/\.[^.]+$/, ''))
-      await api.excel.create(projectId, { name: res.file.name, fileName: res.file.fileName, sheet: res.file.workbook, rowCount: res.file.rowCount })
-      const r = await fetch(`/api/projects/${projectId}`).then((x) => x.json())
-      onChange(r.project.excelFiles)
-      toast({ title: 'Planilha adicionada' })
+      const created = await api.excel.create(projectId, { name: res.file.name, fileName: res.file.fileName, sheet: res.file.workbook, rowCount: res.file.rowCount })
+      onChange([created.file as ExcelFileView, ...files])
+      invalidatePortfolio()
+      toast({ title: 'Planilha adicionada', description: `${res.file.rowCount} linhas importadas.` })
     } catch (err) {
       toast({ title: 'Erro no upload', description: err instanceof Error ? err.message : undefined, variant: 'destructive' })
     } finally {
@@ -642,38 +646,76 @@ function ExcelEditor({ projectId, files, onChange }: { projectId: string; files:
     const url = window.prompt('URL da planilha externa:')
     if (!url) return
     const name = window.prompt('Nome:') || 'Planilha externa'
-    await api.excel.create(projectId, { name, externalUrl: url })
-    const r = await fetch(`/api/projects/${projectId}`).then((x) => x.json())
-    onChange(r.project.excelFiles)
-    toast({ title: 'Adicionada' })
+    setAddingExternal(true)
+    try {
+      const created = await api.excel.create(projectId, { name, externalUrl: url })
+      onChange([created.file as ExcelFileView, ...files])
+      invalidatePortfolio()
+      toast({ title: 'Planilha externa adicionada' })
+    } catch (err) {
+      toast({ title: 'Erro ao adicionar planilha', description: err instanceof Error ? err.message : undefined, variant: 'destructive' })
+    } finally {
+      setAddingExternal(false)
+    }
   }
 
-  const remove = async (id: string) => {
-    if (!window.confirm('Excluir planilha?')) return
-    await api.excel.delete(projectId, id)
-    onChange(files.filter((f) => f.id !== id))
+  const remove = async (id: string, name: string) => {
+    if (deletingId) return
+    if (!window.confirm(`Excluir a planilha "${name}"?`)) return
+    setDeletingId(id)
+    try {
+      await api.excel.delete(projectId, id)
+      onChange(files.filter((f) => f.id !== id))
+      invalidatePortfolio()
+      toast({ title: 'Planilha removida', description: `"${name}" foi excluída com sucesso.` })
+    } catch (err) {
+      toast({ title: 'Erro ao remover planilha', description: err instanceof Error ? err.message : 'Tente novamente.', variant: 'destructive' })
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
         <label>
-          <input type="file" accept=".xlsx,.xls,.csv,.tsv" onChange={onUpload} className="hidden" />
+          <input type="file" accept=".xlsx,.xls,.csv,.tsv" onChange={onUpload} className="hidden" disabled={uploading} />
           <Button size="sm" variant="outline" className="gap-1 cursor-pointer" disabled={uploading} asChild>
             <span>{uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Enviar XLSX/CSV</span>
           </Button>
         </label>
-        <Button size="sm" variant="ghost" className="gap-1" onClick={addExternal}><Plus className="h-3.5 w-3.5" /> Link externo</Button>
+        <Button size="sm" variant="ghost" className="gap-1" onClick={addExternal} disabled={addingExternal}>
+          {addingExternal ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Link externo
+        </Button>
       </div>
       <div className="space-y-2">
-        {files.map((f) => (
-          <div key={f.id} className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2">
-            <TableIcon className="h-3.5 w-3.5 text-primary" />
-            <span className="truncate text-xs text-foreground">{f.name}</span>
-            <span className="ml-auto text-[10px] text-muted-foreground">{f.rowCount} linhas</span>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(f.id)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
-          </div>
-        ))}
+        {files.map((f) => {
+          const isDeleting = deletingId === f.id
+          return (
+            <div
+              key={f.id}
+              className={`flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2 transition-opacity ${isDeleting ? 'opacity-60' : ''}`}
+              aria-busy={isDeleting}
+            >
+              <TableIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="truncate text-xs text-foreground">{f.name}</span>
+              <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+                {isDeleting ? 'Removendo...' : `${f.rowCount} linhas`}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                disabled={Boolean(deletingId)}
+                onClick={() => remove(f.id, f.name)}
+                aria-label={`Excluir planilha ${f.name}`}
+              >
+                {isDeleting ? <Loader2 className="h-3 w-3 animate-spin text-destructive" /> : <Trash2 className="h-3 w-3 text-destructive" />}
+              </Button>
+            </div>
+          )
+        })}
         {files.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma planilha cadastrada.</p>}
       </div>
     </div>

@@ -37,15 +37,41 @@ const STATUS_COLORS: Record<string, string> = {
   planned: '#a78bfa',
 }
 
-function TerminalLog() {
-  const [lines] = useState<string[]>([
-    '<span class="prompt">$</span> ocean-shell --list=projetos',
-    '<span class="dim">pipeline-vendas-2025.bi  api-estoque  orcamento.xlsx  rh-headcount.bi ...</span>',
-    '<span class="prompt">$</span> status --expedicao',
-    '<span class="ok">✔ 8 tesouros concluídos</span> · <span class="coral">4 em exploração</span> · <span class="dim">último mergulho há 3 dias</span>',
-  ])
+function TerminalLog({
+  totals,
+  recentProjects,
+  recentActivities,
+}: {
+  totals: { total: number; completed: number; inProgress: number; paused: number; planned: number }
+  recentProjects: { slug: string }[]
+  recentActivities: { message: string; createdAt: string }[]
+}) {
+  const lines = useMemo(() => {
+    const projectList =
+      recentProjects.length > 0
+        ? recentProjects.map((p) => p.slug).join('  ')
+        : 'nenhum projeto publicado ainda'
+    const lastActivity = recentActivities[0]
+    const lastDive = lastActivity ? `última atividade ${relativeTime(lastActivity.createdAt)}` : 'sem atividades registradas'
+    const result = [
+      '<span class="prompt">$</span> ocean-shell --list=projetos',
+      `<span class="dim">${projectList}</span>`,
+      '<span class="prompt">$</span> status --expedicao',
+      `<span class="ok">✔ ${totals.completed} concluído${totals.completed !== 1 ? 's' : ''}</span> · <span class="coral">${totals.inProgress} em andamento</span> · <span class="dim">${lastDive}</span>`,
+    ]
+    if (lastActivity) {
+      result.push(`<span class="dim">↳ ${lastActivity.message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`)
+    }
+    return result
+  }, [totals, recentProjects, recentActivities])
+
   const [currentLine, setCurrentLine] = useState(0)
   const [charIndex, setCharIndex] = useState(0)
+
+  useEffect(() => {
+    setCurrentLine(0)
+    setCharIndex(0)
+  }, [lines])
 
   useEffect(() => {
     if (currentLine >= lines.length) return
@@ -54,11 +80,11 @@ function TerminalLog() {
       const t = setTimeout(() => {
         setCurrentLine((prev) => prev + 1)
         setCharIndex(0)
-      }, 280)
+      }, 220)
       return () => clearTimeout(t)
     }
     const interval = setInterval(() => {
-      setCharIndex((prev) => prev + 6)
+      setCharIndex((prev) => prev + 8)
     }, 16)
     return () => clearInterval(interval)
   }, [charIndex, currentLine, lines])
@@ -424,7 +450,7 @@ export function DashboardView() {
           <span className="b w-2.5 h-2.5 rounded-full bg-green-500" />
           <span className="term-title font-mono text-sm text-muted-foreground">ocean-shell — patrick@bikini-bottom: registro de atividades</span>
         </div>
-        <TerminalLog />
+        <TerminalLog totals={totals} recentProjects={recentProjects} recentActivities={recentActivities} />
       </section>
     </div>
   )
