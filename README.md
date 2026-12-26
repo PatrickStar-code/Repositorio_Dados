@@ -71,6 +71,10 @@ a aliases `@/` via `tests/register-alias.mjs`:
   tolerância a JSON inválido em planilhas.
 - `tests/spreadsheet.test.ts`: leitura de valores, fórmulas, células mescladas
   e truncamento acima de 1.000 linhas.
+- `tests/spreadsheet-formulas.test.ts`: avaliação de fórmulas (`SUM`/`SOMA`,
+  `AVERAGE`/`MEDIA`, `MIN`, `MAX`, `IF`/`SE`, aritmética, intervalos,
+  dependências encadeadas e proteção contra ciclos).
+- `tests/project-filters.test.ts`: normalização de filtros locais e headers HTTP de cache.
 - `tests/visibility.test.ts`: regra de acesso público vs. confidencial.
 - `tests/admin-state.test.ts`: normalização de nomes/slugs e atualização
   incremental do estado administrativo.
@@ -97,8 +101,10 @@ selecionar células ou consultar fórmulas.
 - Formatos aceitos: XLSX, XLS, CSV e TSV, até 10 MB.
 - A grade mostra colunas identificadas por letras, linhas numeradas, células
   mescladas e dimensões presentes no arquivo.
-- A barra `fx` apresenta a fórmula da célula selecionada e a grade mostra o
-  valor calculado que foi salvo pelo Excel.
+- A barra `fx` apresenta a fórmula da célula selecionada e a grade calcula e
+  exibe automaticamente os resultados de fórmulas (`SUM`/`SOMA`, `AVERAGE`/`MÉDIA`,
+  `MIN`, `MAX`, `COUNT`, `IF`/`SE`, aritmética e referências encadeadas), mesmo
+  quando o arquivo salvo não traz o valor em cache.
 - Cores, fonte, alinhamento e bordas são preservados quando informados pelo
   arquivo. Arquivos muito grandes exibem, por aba, até 1.000 linhas e 100
   colunas, com aviso de truncamento.
