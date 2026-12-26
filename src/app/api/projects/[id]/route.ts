@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
-import { serializeProject } from '@/lib/serializers'
+import { serializeProject, serializeProjectCard } from '@/lib/serializers'
 import { canReadProject } from '@/lib/visibility'
-
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
+import { normalizeUniqueNames } from '@/lib/slug'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -83,7 +76,11 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (name !== undefined) updates.name = name
     if (summary !== undefined) updates.summary = summary
     if (description !== undefined) updates.description = description
-    if (categoryId !== undefined) updates.categoryId = categoryId
+    if (categoryId !== undefined) {
+      const cat = await db.category.findUnique({ where: { id: categoryId } })
+      if (!cat) return NextResponse.json({ error: 'Categoria inválida.' }, { status: 400 })
+      updates.categoryId = categoryId
+    }
     if (status !== undefined) updates.status = status
     if (complexity !== undefined) updates.complexity = complexity
     if (isPublic !== undefined) updates.isPublic = Boolean(isPublic)
@@ -99,38 +96,52 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (results !== undefined) updates.results = results || null
 
     if (technologies !== undefined) {
-      await db.projectTechnology.deleteMany({ where: { projectId: id } })
-      await db.projectTechnology.createMany({
-        data: await Promise.all(
-          (technologies as string[]).map(async (tName: string) => {
-            const t = await db.technology.upsert({
-              where: { slug: slugify(tName) },
-              update: {},
-              create: { name: tName, slug: slugify(tName) },
-            })
-            return { projectId: id, technologyId: t.id }
+      const uniqueTechs = normalizeUniqueNames(technologies)
+      const techRecords = await Promise.all(
+        uniqueTechs.map((t) =>
+          db.technology.upsert({
+            where: { slug: t.slug },
+            update: {},
+            create: { name: t.name, slug: t.slug },
           }),
         ),
-      })
+      )
+      await db.projectTechnology.deleteMany({ where: { projectId: id } })
+      if (techRecords.length > 0) {
+        await db.projectTechnology.createMany({
+          data: techRecords.map((t) => ({ projectId: id, technologyId: t.id })),
+        })
+      }
     }
 
     if (tags !== undefined) {
-      await db.projectTag.deleteMany({ where: { projectId: id } })
-      await db.projectTag.createMany({
-        data: await Promise.all(
-          (tags as string[]).map(async (tName: string) => {
-            const t = await db.tag.upsert({
-              where: { slug: slugify(tName) },
-              update: {},
-              create: { name: tName, slug: slugify(tName) },
-            })
-            return { projectId: id, tagId: t.id }
+      const uniqueTags = normalizeUniqueNames(tags)
+      const tagRecords = await Promise.all(
+        uniqueTags.map((t) =>
+          db.tag.upsert({
+            where: { slug: t.slug },
+            update: {},
+            create: { name: t.name, slug: t.slug },
           }),
         ),
-      })
+      )
+      await db.projectTag.deleteMany({ where: { projectId: id } })
+      if (tagRecords.length > 0) {
+        await db.projectTag.createMany({
+          data: tagRecords.map((t) => ({ projectId: id, tagId: t.id })),
+        })
+      }
     }
 
-    const updated = await db.project.update({ where: { id }, data: updates })
+    const updated = await db.project.update({
+      where: { id },
+      data: updates,
+      include: {
+        category: true,
+        technologies: { include: { technology: true } },
+        tags: { include: { tag: true } },
+      },
+    })
 
     const changedStatus = status !== undefined && status !== project.status
     await db.activity.create({
@@ -143,7 +154,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       },
     })
 
-    return NextResponse.json({ project: { id: updated.id } })
+    return NextResponse.json({ project: serializeProjectCard(updated) })
   } catch (e) {
     console.error('Update project error:', e)
     return NextResponse.json({ error: 'Erro ao atualizar projeto.' }, { status: 500 })

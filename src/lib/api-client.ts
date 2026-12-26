@@ -43,25 +43,20 @@ export const api = {
   },
   project: (id: string) => apiFetch<{ project: ProjectDetail }>(`/api/projects/${id}`),
   createProject: (data: Record<string, unknown>) =>
-    apiFetch<{ project: { id: string; slug: string } }>('/api/projects', {
+    apiFetch<{ project: ProjectCard }>('/api/projects', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
   updateProject: (id: string, data: Record<string, unknown>) =>
-    apiFetch<{ project: { id: string } }>(`/api/projects/${id}`, {
-      method: 'POST',
+    apiFetch<{ project: ProjectCard }>(`/api/projects/${id}`, {
+      method: 'PUT',
       body: JSON.stringify(data),
-    }).catch(() =>
-      apiFetch<{ project: { id: string } }>(`/api/projects/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      }),
-    ),
+    }),
   deleteProject: (id: string) =>
     apiFetch<{ ok: boolean }>(`/api/projects/${id}`, { method: 'DELETE' }),
   projectAction: (id: string, action: 'publish' | 'unpublish' | 'feature') => {
     const map = { publish: { isPublic: true }, unpublish: { isPublic: false }, feature: { isFeatured: true } }
-    return apiFetch<{ project: { id: string } }>(`/api/projects/${id}`, {
+    return apiFetch<{ project: ProjectCard }>(`/api/projects/${id}`, {
       method: 'PUT',
       body: JSON.stringify(map[action]),
     })
@@ -69,8 +64,16 @@ export const api = {
 
   // Categories / Technologies / Tags
   categories: () => apiFetch<{ categories: Category[] }>('/api/categories'),
+  createCategory: (data: { name: string; icon?: string; description?: string; order?: number }) =>
+    apiFetch<{ category: Category }>('/api/categories', { method: 'POST', body: JSON.stringify(data) }),
+  deleteCategory: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/api/categories/${id}`, { method: 'DELETE' }),
   technologies: () => apiFetch<{ technologies: Technology[] }>('/api/technologies'),
+  createTechnology: (data: { name: string; color?: string }) =>
+    apiFetch<{ technology: Technology }>('/api/technologies', { method: 'POST', body: JSON.stringify(data) }),
   tags: () => apiFetch<{ tags: Tag[] }>('/api/tags'),
+  createTag: (data: { name: string }) =>
+    apiFetch<{ tag: Tag }>('/api/tags', { method: 'POST', body: JSON.stringify(data) }),
 
   // Activities
   activities: (limit = 10) => apiFetch<{ activities: ActivityView[] }>(`/api/activities?limit=${limit}`),
