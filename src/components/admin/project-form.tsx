@@ -348,7 +348,7 @@ export function ProjectForm({
                 <FormSection title={`Conteúdo específico — ${selectedCategory?.name}`}>
                   <div className="col-span-2">
                     {catSlug === 'excel' && <ExcelEditor projectId={projectId} files={excelFiles} onChange={setExcelFiles} />}
-                    {catSlug === 'powerbi' && <PowerBiEditor projectId={projectId} config={powerbi} onChange={setPowerbi} />}
+                    {(catSlug === 'powerbi' || catSlug === 'power-bi') && <PowerBiEditor projectId={projectId} config={powerbi} onChange={setPowerbi} />}
                     {catSlug === 'api' && <EndpointEditor projectId={projectId} endpoints={endpoints} onChange={setEndpoints} />}
                     {catSlug === 'estudos' && <MaterialEditor projectId={projectId} materials={materials} onChange={setMaterials} />}
                     {(catSlug === 'python' || catSlug === 'sql' || catSlug === 'automacao' || catSlug === 'outros') && (
@@ -390,7 +390,7 @@ function FormSection({ title, children }: { title: string; children: React.React
 
 function Field({ label, children, required, full }: { label: string; children: React.ReactNode; required?: boolean; full?: boolean }) {
   return (
-    <div className={cn('space-y-1.5', full && 'sm:col-span-2')}>
+    <div className={cn('min-w-0 space-y-1.5', full && 'sm:col-span-2')}>
       <Label className="text-xs font-medium text-muted-foreground">
         {label} {required && <span className="text-destructive">*</span>}
       </Label>
