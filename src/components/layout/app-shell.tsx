@@ -22,7 +22,7 @@ export function AppShell({ initialData }: { initialData?: InitialAppData }) {
   }, [hydrate, initialData])
 
   return (
-    <div className="flex min-h-screen flex-col bg-background bg-grid">
+    <div className="relative z-10 flex min-h-screen flex-col bg-transparent bg-grid">
       <div className="flex flex-1">
         {/* Desktop sidebar */}
         <aside
@@ -36,7 +36,7 @@ export function AppShell({ initialData }: { initialData?: InitialAppData }) {
 
         {/* Mobile sidebar */}
         <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-          <SheetContent side="left" className="w-72 p-0">
+          <SheetContent side="left" className="w-72 max-w-[85vw] p-0">
             <Sidebar mobile />
           </SheetContent>
         </Sheet>

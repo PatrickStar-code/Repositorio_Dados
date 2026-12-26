@@ -57,11 +57,11 @@
   --abyss-2: #012A4A;
   --abyss-3: #011C35;
 
-  /* Surface gradients (light theme) */
-  --surface-0: #DCEFF2;
-  --surface-1: #C6E4E9;
-  --surface-2: #AED6DE;
-  --surface-3: #9CCBD6;
+  /* Surface gradients (light theme — shallow tropical ocean) */
+  --surface-0: #D6F1F5;
+  --surface-1: #BCE6EE;
+  --surface-2: #9FD8E5;
+  --surface-3: #83CADB;
 
   /* Glass morphism base */
   --glass: rgba(248, 250, 252, 0.045);
@@ -142,57 +142,57 @@
 }
 
 /* ============================================================
-   LIGHT THEME — Ocean surface / shallow water
+   LIGHT THEME — Ocean surface / shallow lagoon
    ============================================================ */
 .light {
-  /* Text */
-  --ink: #0A2236;
-  --ink-dim: #2C4A60;
-  --ink-faint: #5A7B92;
+  /* Text — high contrast ocean ink */
+  --ink: #072033;
+  --ink-dim: #173F59;
+  --ink-faint: #2B5773;
 
-  /* Glass */
-  --glass: rgba(2, 42, 74, 0.08);
-  --glass-2: rgba(2, 42, 74, 0.14);
-  --stroke: rgba(2, 74, 110, 0.22);
-  --stroke-soft: rgba(2, 42, 74, 0.12);
+  /* Sea-glass surfaces */
+  --glass: rgba(240, 251, 253, 0.72);
+  --glass-2: rgba(240, 251, 253, 0.88);
+  --stroke: rgba(11, 122, 140, 0.42);
+  --stroke-soft: rgba(6, 70, 107, 0.18);
 
   /* Semantic colors */
-  --background: var(--surface-0);
+  --background: #D6F1F5;
   --foreground: var(--ink);
-  --card: rgba(255, 255, 255, 0.8);
+  --card: rgba(244, 252, 254, 0.84);
   --card-foreground: var(--ink);
-  --popover: rgba(255, 255, 255, 0.9);
+  --popover: rgba(248, 253, 255, 0.96);
   --popover-foreground: var(--ink);
-  --primary: var(--teal);
-  --primary-foreground: #ffffff;
-  --secondary: var(--surface-1);
+  --primary: #0B7A8C;
+  --primary-foreground: #FFFFFF;
+  --secondary: rgba(14, 138, 158, 0.14);
   --secondary-foreground: var(--ink);
-  --muted: var(--surface-2);
+  --muted: rgba(6, 70, 107, 0.10);
   --muted-foreground: var(--ink-faint);
-  --accent: var(--teal);
-  --accent-foreground: #ffffff;
-  --destructive: var(--rose);
-  --destructive-foreground: #ffffff;
+  --accent: #0E8A9E;
+  --accent-foreground: #FFFFFF;
+  --destructive: #C81E4B;
+  --destructive-foreground: #FFFFFF;
   --border: var(--stroke-soft);
-  --input: var(--stroke-soft);
-  --ring: var(--teal);
+  --input: rgba(6, 70, 107, 0.22);
+  --ring: #0B7A8C;
 
   /* Charts */
-  --chart-1: var(--teal);
-  --chart-2: var(--coral);
-  --chart-3: var(--blue);
-  --chart-4: var(--violet);
-  --chart-5: var(--amber);
+  --chart-1: #0B7A8C;
+  --chart-2: #D95D39;
+  --chart-3: #0284C7;
+  --chart-4: #7C3AED;
+  --chart-5: #D97706;
 
   /* Sidebar */
-  --sidebar: rgba(255, 255, 255, 0.6);
+  --sidebar: rgba(226, 246, 250, 0.82);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--teal);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(255, 255, 255, 0.78);
+  --sidebar-primary: #0B7A8C;
+  --sidebar-primary-foreground: #052538;
+  --sidebar-accent: rgba(11, 122, 140, 0.14);
   --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--stroke-soft);
-  --sidebar-ring: var(--teal);
+  --sidebar-border: rgba(6, 70, 107, 0.18);
+  --sidebar-ring: #0B7A8C;
 }
 
 /* ============================================================
@@ -216,9 +216,11 @@
   }
   .light body {
     background:
-      radial-gradient(1000px 480px at 80% -8%, rgba(46, 196, 182, 0.20), transparent 60%),
-      radial-gradient(800px 400px at 12% 20%, rgba(255, 127, 80, 0.14), transparent 60%),
-      linear-gradient(180deg, var(--surface-0) 0%, var(--surface-1) 38%, var(--surface-2) 72%, var(--surface-3) 100%);
+      radial-gradient(960px 460px at 82% -6%, rgba(14, 165, 233, 0.24), transparent 62%),
+      radial-gradient(760px 420px at 10% 18%, rgba(46, 196, 182, 0.24), transparent 60%),
+      radial-gradient(640px 360px at 50% 100%, rgba(6, 70, 107, 0.16), transparent 65%),
+      linear-gradient(180deg, var(--surface-0) 0%, var(--surface-1) 36%, var(--surface-2) 70%, var(--surface-3) 100%);
+    background-attachment: fixed;
   }
 }
 
@@ -258,6 +260,14 @@
       linear-gradient(98deg, transparent 58%, rgba(233, 246, 255, 0.055) 63%, transparent 70%),
       linear-gradient(124deg, transparent 20%, rgba(233, 246, 255, 0.045) 25%, transparent 32%);
   }
+  .light .bg-rays {
+    opacity: 0.85;
+    mix-blend-mode: normal;
+    background:
+      linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.42) 45%, transparent 53%),
+      linear-gradient(98deg, transparent 56%, rgba(14, 165, 233, 0.14) 63%, transparent 71%),
+      linear-gradient(124deg, transparent 18%, rgba(255, 255, 255, 0.34) 25%, transparent 33%);
+  }
   .bg-caustics {
     position: fixed;
     inset: 0 0 auto 0;
@@ -271,6 +281,14 @@
       radial-gradient(160px 36px at 68% 26px, rgba(255, 255, 255, 0.12), transparent 70%),
       radial-gradient(200px 44px at 90% 56px, rgba(255, 255, 255, 0.08), transparent 70%);
   }
+  .light .bg-caustics {
+    opacity: 0.75;
+    background:
+      radial-gradient(160px 44px at 15% 28px, rgba(255, 255, 255, 0.65), transparent 70%),
+      radial-gradient(200px 48px at 42% 48px, rgba(14, 165, 233, 0.22), transparent 70%),
+      radial-gradient(180px 40px at 68% 24px, rgba(255, 255, 255, 0.58), transparent 70%),
+      radial-gradient(220px 46px at 90% 52px, rgba(46, 196, 182, 0.24), transparent 70%);
+  }
   .bg-bubble {
     position: fixed;
     bottom: -30px;
@@ -280,6 +298,11 @@
     background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.05) 60%);
     border: 1px solid rgba(255, 255, 255, 0.16);
     animation: rise linear infinite;
+  }
+  .light .bg-bubble {
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), rgba(14, 165, 233, 0.16) 62%, rgba(11, 122, 140, 0.08) 100%);
+    border: 1px solid rgba(11, 122, 140, 0.30);
+    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.75);
   }
   @keyframes rise {
     to {
@@ -294,10 +317,45 @@
     border: 1px solid var(--stroke-soft);
     backdrop-filter: blur(8px);
   }
+  .light .glass-card {
+    box-shadow: 0 6px 24px -12px rgba(6, 70, 107, 0.18);
+  }
   .glass-card-hover:hover {
     border-color: var(--stroke);
     background: var(--glass-2);
     transform: translateY(-3px);
+  }
+  .term {
+    overflow: hidden;
+    border-radius: 0.75rem;
+    border: 1px solid var(--stroke-soft);
+    background: rgba(1, 22, 40, 0.92);
+    color: var(--sand);
+  }
+  .light .term {
+    background: #062840;
+    border-color: rgba(11, 122, 140, 0.35);
+    box-shadow: 0 10px 28px -14px rgba(6, 70, 107, 0.35);
+  }
+  .light .term .term-bar {
+    background: rgba(4, 30, 50, 0.95);
+    border-color: rgba(46, 196, 182, 0.22);
+  }
+  .light .term .term-title {
+    color: #B8CEDF;
+  }
+  .term .prompt {
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .term .ok {
+    color: var(--green);
+  }
+  .term .coral {
+    color: var(--coral);
+  }
+  .term .dim {
+    color: #93B7CE;
   }
 
   /* Gradient border top */
