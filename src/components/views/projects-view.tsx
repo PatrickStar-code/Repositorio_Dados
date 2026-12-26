@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNav } from '@/store/nav'
+import { useAppCache } from '@/store/app-cache'
 import { api } from '@/lib/api-client'
-import type { ProjectCard, Category, Technology } from '@/lib/types'
+import type { ProjectCard } from '@/lib/types'
 import { ProjectCardItem } from '@/components/shared/project-card'
 import { LoadingState, ErrorState, EmptyState } from '@/components/shared/states'
 import { Card } from '@/components/ui/card'
@@ -32,11 +33,15 @@ function Chip({ children, onRemove }: { children: React.ReactNode; onRemove: () 
 }
 
 export function ProjectsView() {
-  const { view, go } = useNav()
+  const view = useNav((s) => s.view)
+  const go = useNav((s) => s.go)
+  const categories = useAppCache((s) => s.categories)
+  const technologies = useAppCache((s) => s.technologies)
+  const loadCategories = useAppCache((s) => s.loadCategories)
+  const loadTechnologies = useAppCache((s) => s.loadTechnologies)
+
   const currentView = view.name === 'projects' ? view : { name: 'projects' as const }
 
-  const [categories, setCategories] = useState<Category[]>([])
-  const [technologies, setTechnologies] = useState<Technology[]>([])
   const [projects, setProjects] = useState<ProjectCard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,14 +58,28 @@ export function ProjectsView() {
   }, [search])
 
   useEffect(() => {
-    Promise.all([api.categories(), api.technologies()]).then(([c, t]) => {
-      setCategories(c.categories)
-      setTechnologies(t.technologies)
-    })
-  }, [])
+    loadCategories().catch(() => {})
+    loadTechnologies().catch(() => {})
+  }, [loadCategories, loadTechnologies])
+
+  // Debounce live search typing (300ms) while preserving Enter submit
+  useEffect(() => {
+    const trimmed = searchInput.trim()
+    if (trimmed === search) return
+    const timer = setTimeout(() => {
+      go({
+        name: 'projects',
+        category: category !== 'all' ? category : undefined,
+        technology: technology !== 'all' ? technology : undefined,
+        status: status !== 'all' ? status : undefined,
+        search: trimmed || undefined,
+      })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, search, category, technology, status, go])
 
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
     const params: Record<string, string> = {}
@@ -68,54 +87,74 @@ export function ProjectsView() {
     if (technology !== 'all') params.technology = technology
     if (status !== 'all') params.status = status
     if (search) params.search = search
-    api.projects(params)
-      .then((r) => active && setProjects(r.projects))
-      .catch((e) => active && setError(e instanceof Error ? e.message : 'Erro ao carregar projetos.'))
-      .finally(() => active && setLoading(false))
+    api.projects(params, controller.signal)
+      .then((r) => {
+        if (!controller.signal.aborted) {
+          setProjects(r.projects)
+          setLoading(false)
+        }
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted && (e as Error).name !== 'AbortError') {
+          setError(e instanceof Error ? e.message : 'Erro ao carregar projetos.')
+          setLoading(false)
+        }
+      })
     return () => {
-      active = false
+      controller.abort()
     }
   }, [category, technology, status, search])
 
   const activeFilterCount =
     (category !== 'all' ? 1 : 0) + (technology !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0) + (search ? 1 : 0)
 
-  const clearFilters = () => go({ name: 'projects' })
+  const clearFilters = useCallback(() => go({ name: 'projects' }), [go])
 
-  const updateFilter = (key: 'category' | 'technology' | 'status', value: string) => {
-    go({
-      name: 'projects',
-      category: key === 'category' && value !== 'all' ? value : category !== 'all' ? category : undefined,
-      technology: key === 'technology' && value !== 'all' ? value : technology !== 'all' ? technology : undefined,
-      status: key === 'status' && value !== 'all' ? value : status !== 'all' ? status : undefined,
-      search: search || undefined,
-    })
-  }
+  const updateFilter = useCallback(
+    (key: 'category' | 'technology' | 'status', value: string) => {
+      go({
+        name: 'projects',
+        category: key === 'category' ? (value !== 'all' ? value : undefined) : category !== 'all' ? category : undefined,
+        technology: key === 'technology' ? (value !== 'all' ? value : undefined) : technology !== 'all' ? technology : undefined,
+        status: key === 'status' ? (value !== 'all' ? value : undefined) : status !== 'all' ? status : undefined,
+        search: search || undefined,
+      })
+    },
+    [go, category, technology, status, search],
+  )
 
-  const onSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    go({
-      name: 'projects',
-      category: category !== 'all' ? category : undefined,
-      technology: technology !== 'all' ? technology : undefined,
-      status: status !== 'all' ? status : undefined,
-      search: searchInput.trim() || undefined,
-    })
-  }
+  const onSearchSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault()
+      go({
+        name: 'projects',
+        category: category !== 'all' ? category : undefined,
+        technology: technology !== 'all' ? technology : undefined,
+        status: status !== 'all' ? status : undefined,
+        search: searchInput.trim() || undefined,
+      })
+    },
+    [go, category, technology, status, searchInput],
+  )
+
+  const activeCategory = useMemo(
+    () => (category !== 'all' && category !== 'featured' ? categories.find((c) => c.slug === category) : undefined),
+    [categories, category],
+  )
+
+  const headerTitle = category === 'featured' ? 'Destaques' : activeCategory?.name ?? 'Projetos'
+  const headerDescription =
+    category === 'featured'
+      ? 'Projetos selecionados como destaque na plataforma.'
+      : activeCategory?.description ??
+        'Explore todos os projetos cadastrados, com filtros por categoria, tecnologia e status.'
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-1">
-        <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">
-          {category !== 'all'
-            ? categories.find((c) => c.slug === category)?.name ?? 'Projetos'
-            : 'Projetos'}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {category !== 'all' && categories.find((c) => c.slug === category)?.description}
-          {category === 'all' && 'Explore todos os projetos cadastrados, com filtros por categoria, tecnologia e status.'}
-        </p>
+        <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">{headerTitle}</h1>
+        <p className="text-sm text-muted-foreground">{headerDescription}</p>
       </div>
 
       {/* Filter bar */}
@@ -138,6 +177,7 @@ export function ProjectsView() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
+                <SelectItem value="featured">Destaques</SelectItem>
                 {categories.map((c) => (
                   <SelectItem key={c.id} value={c.slug}>
                     {c.name}
@@ -188,12 +228,12 @@ export function ProjectsView() {
           <span className="text-muted-foreground">Filtros ativos:</span>
           {category !== 'all' && (
             <Chip onRemove={() => updateFilter('category', 'all')}>
-              {categories.find((c) => c.slug === category)?.name}
+              {category === 'featured' ? 'Destaques' : activeCategory?.name ?? category}
             </Chip>
           )}
           {technology !== 'all' && (
             <Chip onRemove={() => updateFilter('technology', 'all')}>
-              {technologies.find((t) => t.slug === technology)?.name}
+              {technologies.find((t) => t.slug === technology)?.name ?? technology}
             </Chip>
           )}
           {status !== 'all' && (
@@ -201,7 +241,7 @@ export function ProjectsView() {
               {STATUS_OPTIONS.find((s) => s.value === status)?.label}
             </Chip>
           )}
-          {search && <Chip onRemove={() => go({ name: 'projects', category, technology, status })}>"{search}"</Chip>}
+          {search && <Chip onRemove={() => go({ name: 'projects', category, technology, status })}>&quot;{search}&quot;</Chip>}
         </div>
       )}
 

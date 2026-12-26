@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { useNav } from '@/store/nav'
 import type { ProjectCard } from '@/lib/types'
 import { Card } from '@/components/ui/card'
@@ -9,8 +10,14 @@ import { formatDate } from '@/lib/constants'
 import { ArrowUpRight, Star, Github } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export function ProjectCardItem({ project, compact = false }: { project: ProjectCard; compact?: boolean }) {
-  const { go } = useNav()
+export const ProjectCardItem = memo(function ProjectCardItem({
+  project,
+  compact = false,
+}: {
+  project: ProjectCard
+  compact?: boolean
+}) {
+  const go = useNav((s) => s.go)
 
   return (
     <Card
@@ -77,4 +84,4 @@ export function ProjectCardItem({ project, compact = false }: { project: Project
       </div>
     </Card>
   )
-}
+})

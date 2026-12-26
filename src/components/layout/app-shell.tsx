@@ -1,6 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import { useNav } from '@/store/nav'
+import { useAppCache, type InitialAppData } from '@/store/app-cache'
 import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
@@ -11,8 +13,13 @@ import { AdminView } from '@/components/admin/admin-view'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
-export function AppShell() {
+export function AppShell({ initialData }: { initialData?: InitialAppData }) {
   const { view, sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen } = useNav()
+  const hydrate = useAppCache((s) => s.hydrate)
+
+  useEffect(() => {
+    hydrate(initialData)
+  }, [hydrate, initialData])
 
   return (
     <div className="flex min-h-screen flex-col bg-background bg-grid">

@@ -1,54 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNav } from "@/store/nav";
-import { api } from "@/lib/api-client";
+import { useAppCache } from "@/store/app-cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Menu,
   Search,
   ShieldCheck,
-  LogOut,
   Moon,
   Sun,
   ChevronRight,
-  ExternalLink,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import type { Category } from "@/lib/types";
-
-function useCategories() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  useEffect(() => {
-    api.categories().then((r) => setCategories(r.categories));
-  }, []);
-  return categories;
-}
 
 function BreadcrumbTitle() {
-  const { view } = useNav();
-  const categories = useCategories();
+  const view = useNav((s) => s.view);
+  const categories = useAppCache((s) => s.categories);
 
-  if (view.name === "dashboard") return "Painel";
-  if (view.name === "projects") {
-    if ("category" in view && view.category) {
-      const c = categories.find((x) => x.slug === view.category);
-      return c ? c.name : "Projetos";
+  return useMemo(() => {
+    if (view.name === "dashboard") return "Painel";
+    if (view.name === "projects") {
+      if ("category" in view && view.category) {
+        if (view.category === "featured") return "Destaques";
+        const c = categories.find((x) => x.slug === view.category);
+        return c ? c.name : "Projetos";
+      }
+      return "Projetos";
     }
-    return "Projetos";
-  }
-  if (view.name === "project") return "Detalhes";
-  if (view.name === "admin") return "Admin";
-  if (view.name === "admin-login") return "Acesso";
-  return "PatrickData";
+    if (view.name === "project") return "Detalhes";
+    if (view.name === "admin") return "Admin";
+    if (view.name === "admin-login") return "Acesso";
+    return "PatrickData";
+  }, [view, categories]);
 }
 
 export function Header() {
-  const { go, setMobileSidebarOpen, view } = useNav();
+  const go = useNav((s) => s.go);
+  const setMobileSidebarOpen = useNav((s) => s.setMobileSidebarOpen);
+  const authenticated = useAppCache((s) => s.authenticated);
+  const loadSession = useAppCache((s) => s.loadSession);
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [authed, setAuthed] = useState(false);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -56,8 +50,10 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    api.session().then((r) => setAuthed(r.authenticated));
-  }, [view]);
+    if (authenticated === null) {
+      loadSession().catch(() => {});
+    }
+  }, [authenticated, loadSession]);
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,10 +107,14 @@ export function Header() {
           )}
         </Button>
 
-        {authed ? (
-          <span className="chip-user" onClick={() => {}}>
+        {authenticated ? (
+          <button
+            type="button"
+            className="chip-user cursor-pointer"
+            onClick={() => go({ name: "admin" })}
+          >
             ● admin
-          </span>
+          </button>
         ) : (
           <Button
             variant="outline"

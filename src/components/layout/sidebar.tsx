@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { memo, useEffect } from 'react'
 import { useNav } from '@/store/nav'
-import { api } from '@/lib/api-client'
+import { useAppCache } from '@/store/app-cache'
 import { CategoryIcon } from '@/components/shared/category-icon'
-import type { Category } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -20,56 +19,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-// Starfish mascot sprite (pixel art via box-shadow)
-function StarfishMascot({ scale = 3, className = '' }: { scale?: number; className?: string }) {
-  const [html, setHtml] = useState('')
-
-  useEffect(() => {
-    const STAR = [
-      '......c......',
-      '......c......',
-      '.....ccc.....',
-      'c....ccc....c',
-      'cc..ccccc..cc',
-      'ccccccccccccc',
-      'ccccccccccccc',
-      '.ccwkccwkccc.',
-      '.ccccccccccc.',
-      '..ccccccccc..',
-      '..ccccccccc..',
-      '.ccc.....ccc.',
-      '.cc.......cc.',
-    ]
-    const PAL = { c: '#FF7F50', d: '#B23A16', w: '#FFFFFF', k: '#0B1E2E' }
-    const s = scale
-    const box: string[] = []
-    STAR.forEach((row, y) => {
-      [...row].forEach((ch, x) => {
-        const col = PAL[ch as keyof typeof PAL]
-        if (!col) return
-        box.push(`${(x + 1) * s}px ${(y + 1) * s}px 0 0 ${col}`)
-      })
-    })
-    const d = document.createElement('i')
-    d.style.boxShadow = box.join(',')
-    const w = Math.max(...STAR.map(r => r.length))
-    const h = STAR.length
-    const wrap = document.createElement('span')
-    wrap.className = `sprite ${className}`
-    wrap.style.width = `${w * s}px`
-    wrap.style.height = `${h * s}px`
-    d.style.width = `${s}px`
-    d.style.height = `${s}px`
-    d.style.left = `${-s}px`
-    d.style.top = `${-s}px`
-    wrap.appendChild(d)
-    setHtml(wrap.outerHTML)
-  }, [scale, className])
-
-  return <span dangerouslySetInnerHTML={{ __html: html }} />
-}
-
-function NavButton({
+const NavButton = memo(function NavButton({
   active,
   onClick,
   icon: Icon,
@@ -103,22 +53,22 @@ function NavButton({
       )}
     </button>
   )
-}
+})
 
 export function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const { view, go, sidebarCollapsed, setSidebarCollapsed } = useNav()
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
+  const categories = useAppCache((s) => s.categories)
+  const categoriesLoaded = useAppCache((s) => s.categoriesLoaded)
+  const loadCategories = useAppCache((s) => s.loadCategories)
 
   useEffect(() => {
-    let active = true
-    api.categories()
-      .then((r) => active && setCategories(r.categories))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
-  }, [])
+    if (!categoriesLoaded) {
+      loadCategories().catch(() => {})
+    }
+  }, [categoriesLoaded, loadCategories])
 
   const collapsed = mobile ? false : sidebarCollapsed
+  const loading = !categoriesLoaded && categories.length === 0
 
   return (
     <div className="flex h-full flex-col bg-sidebar">

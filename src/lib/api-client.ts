@@ -37,9 +37,9 @@ export const api = {
   dashboard: () => apiFetch<DashboardData>('/api/dashboard'),
 
   // Projects
-  projects: (params: Record<string, string> = {}) => {
+  projects: (params: Record<string, string> = {}, signal?: AbortSignal) => {
     const q = new URLSearchParams(params).toString()
-    return apiFetch<{ projects: ProjectCard[] }>(`/api/projects${q ? `?${q}` : ''}`)
+    return apiFetch<{ projects: ProjectCard[] }>(`/api/projects${q ? `?${q}` : ''}`, { signal })
   },
   project: (id: string) => apiFetch<{ project: ProjectDetail }>(`/api/projects/${id}`),
   createProject: (data: Record<string, unknown>) =>

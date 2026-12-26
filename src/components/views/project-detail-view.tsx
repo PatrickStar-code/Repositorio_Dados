@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api-client'
 import { useNav } from '@/store/nav'
+import { useAppCache } from '@/store/app-cache'
 import type { ProjectDetail } from '@/lib/types'
 import { LoadingState, ErrorState } from '@/components/shared/states'
 import { StatusBadge, ComplexityBadge, TechBadge, ConfidentialBadge } from '@/components/shared/badges'
@@ -62,28 +63,30 @@ function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean) {
 }
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
-  const { go } = useNav()
+  const go = useNav((s) => s.go)
+  const authenticated = useAppCache((s) => s.authenticated)
+  const loadSession = useAppCache((s) => s.loadSession)
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [canEdit, setCanEdit] = useState(false)
 
   useEffect(() => {
     let active = true
     setLoading(true)
     setError(null)
-    Promise.all([api.project(projectId), api.session()])
-      .then(([r, s]) => {
+    Promise.all([api.project(projectId), loadSession()])
+      .then(([r]) => {
         if (!active) return
         setProject(r.project)
-        setCanEdit(s.authenticated)
       })
       .catch((e) => active && setError(e instanceof Error ? e.message : 'Erro ao carregar projeto.'))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [projectId])
+  }, [projectId, loadSession])
+
+  const canEdit = Boolean(authenticated)
 
   if (loading) return <LoadingState message="Carregando projeto..." />
   if (error || !project) return <ErrorState message={error || 'Projeto não encontrado.'} onRetry={() => go({ name: 'projects' })} />
