@@ -72,6 +72,10 @@ a aliases `@/` via `tests/register-alias.mjs`:
 - `tests/spreadsheet.test.ts`: leitura de valores, fórmulas, células mescladas
   e truncamento acima de 1.000 linhas.
 - `tests/visibility.test.ts`: regra de acesso público vs. confidencial.
+- `tests/admin-state.test.ts`: normalização de nomes/slugs e atualização
+  incremental do estado administrativo.
+- `tests/charts.test.ts`: geometria dos gráficos de pizza/donut e barras com 0,
+  1 e múltiplos projetos.
 - `tests/utils.test.ts`: utilitário `cn()`.
 
 O workflow de CI em `.github/workflows/ci.yml` executa automaticamente em push
