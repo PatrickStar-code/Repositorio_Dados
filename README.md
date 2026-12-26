@@ -25,6 +25,7 @@ referências de células, fórmulas e estilos disponíveis no arquivo.
    - `DIRECT_URL`: conexão direta (porta `5432`) usada pelo Prisma CLI nas migrações.
    - `ADMIN_USERNAME` e `ADMIN_PASSWORD`: credenciais do painel administrativo.
    - `PROXY_ALLOWED_HOSTS` (opcional): allowlist de hosts permitidos no proxy autenticado.
+   - `GITHUB_TOKEN` (opcional): token GitHub para aumentar o limite de requisições da aba *Códigos & Notebooks* ao listar repositórios públicos.
 2. Instale as dependências: `npm ci` (executa `prisma generate` via `postinstall`).
 3. Aplique as migrações no banco: `npm run db:deploy` (ou `npm run db:migrate` em desenvolvimento).
 4. (Opcional) Popule categorias, tecnologias, tags e projeto de exemplo executando `prisma/seed.sql` no SQL Editor do Supabase (idempotente).
@@ -75,6 +76,7 @@ a aliases `@/` via `tests/register-alias.mjs`:
   `AVERAGE`/`MEDIA`, `MIN`, `MAX`, `IF`/`SE`, aritmética, intervalos,
   dependências encadeadas e proteção contra ciclos).
 - `tests/project-filters.test.ts`: normalização de filtros locais e headers HTTP de cache.
+- `tests/github.test.ts`: validação de URLs do GitHub, filtro de arquivos listáveis, parsing de notebooks `.ipynb` e extração de URL/iframe do Power BI.
 - `tests/visibility.test.ts`: regra de acesso público vs. confidencial.
 - `tests/admin-state.test.ts`: normalização de nomes/slugs e atualização
   incremental do estado administrativo.
