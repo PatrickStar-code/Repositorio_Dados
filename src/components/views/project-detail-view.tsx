@@ -37,6 +37,7 @@ import { StudiesRenderer } from './renderers/studies-renderer'
 const CATEGORY_TAB_LABEL: Record<string, string> = {
   excel: 'Planilhas',
   powerbi: 'Dashboard',
+  'power-bi': 'Dashboard',
   api: 'Endpoints',
   python: 'Códigos & Notebooks',
   sql: 'Scripts & Consultas',
@@ -50,7 +51,8 @@ function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean, onM
     case 'excel':
       return <ExcelRenderer project={project} canEdit={canEdit} onMutated={onMutated} />
     case 'powerbi':
-      return <PowerBiRenderer project={project} canEdit={canEdit} />
+    case 'power-bi':
+      return <PowerBiRenderer project={project} canEdit={canEdit} onMutated={onMutated} />
     case 'api':
       return <ApiRenderer project={project} canEdit={canEdit} />
     case 'python':
