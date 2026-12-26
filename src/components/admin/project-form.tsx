@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api-client'
-import type { ProjectDetail, Category, Technology, ApiEndpointView, StudyMaterialView, ExcelFileView, ProjectFileView, PowerBiConfigView } from '@/lib/types'
+import type { ProjectCard, ProjectDetail, ApiEndpointView, StudyMaterialView, ExcelFileView, ProjectFileView, PowerBiConfigView } from '@/lib/types'
+import { useAdminData } from './admin-data-context'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -49,17 +50,14 @@ const COMPLEXITY_OPTS = [
 
 export function ProjectForm({
   projectId,
-  categories,
-  technologies,
   onClose,
   onSaved,
 }: {
   projectId: string | null
-  categories: Category[]
-  technologies: Technology[]
   onClose: () => void
-  onSaved: () => void
+  onSaved: (project: ProjectCard) => void
 }) {
+  const { categories, technologies, tags } = useAdminData()
   const { toast } = useToast()
   const [loading, setLoading] = useState(!!projectId)
   const [saving, setSaving] = useState(false)
@@ -142,16 +140,19 @@ export function ProjectForm({
   const catSlug = selectedCategory?.slug ?? ''
 
   const save = async () => {
-    if (!name || !summary || !description || !categoryId) {
+    const cleanName = name.trim()
+    const cleanSummary = summary.trim()
+    const cleanDescription = description.trim()
+    if (!cleanName || !cleanSummary || !cleanDescription || !categoryId) {
       toast({ title: 'Preencha os campos obrigatórios', description: 'Nome, resumo, descrição e categoria.', variant: 'destructive' })
       return
     }
     setSaving(true)
     try {
       const payload = {
-        name,
-        summary,
-        description,
+        name: cleanName,
+        summary: cleanSummary,
+        description: cleanDescription,
         categoryId,
         status,
         complexity,
@@ -169,15 +170,11 @@ export function ProjectForm({
         technologies: selectedTechs,
         tags: selectedTags,
       }
-      let id = projectId
-      if (id) {
-        await api.updateProject(id, payload)
-      } else {
-        const r = await api.createProject(payload)
-        id = r.project.id
-      }
+      const r = projectId
+        ? await api.updateProject(projectId, payload)
+        : await api.createProject(payload)
       toast({ title: projectId ? 'Projeto atualizado' : 'Projeto criado' })
-      onSaved()
+      onSaved(r.project)
     } catch (e) {
       toast({ title: 'Erro ao salvar', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     } finally {
@@ -232,8 +229,8 @@ export function ProjectForm({
                   <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descrição detalhada do projeto" className="min-h-[80px]" />
                 </Field>
                 <Field label="Categoria" required>
-                  <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                  <Select value={categoryId} onValueChange={setCategoryId} disabled={categories.length === 0}>
+                    <SelectTrigger><SelectValue placeholder={categories.length === 0 ? 'Nenhuma categoria cadastrada' : 'Selecione...'} /></SelectTrigger>
                     <SelectContent>
                       {categories.map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
@@ -241,6 +238,11 @@ export function ProjectForm({
                     </SelectContent>
                   </Select>
                 </Field>
+                {categories.length === 0 && (
+                  <p className="col-span-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-400">
+                    Nenhuma categoria encontrada. Crie ao menos uma categoria (ou execute <code>prisma/seed.sql</code>) antes de criar um projeto.
+                  </p>
+                )}
                 <Field label="Status">
                   <Select value={status} onValueChange={setStatus}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -329,7 +331,10 @@ export function ProjectForm({
                 </Field>
                 <Field label="Tags" full>
                   <div className="flex gap-2">
-                    <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Digite e Enter..." />
+                    <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Digite e Enter..." list="tag-list" />
+                    <datalist id="tag-list">
+                      {tags.map((t) => <option key={t.id} value={t.name} />)}
+                    </datalist>
                     <Button type="button" variant="outline" onClick={addTag} className="gap-1"><Plus className="h-3.5 w-3.5" /></Button>
                   </div>
                   <TagList items={selectedTags} onRemove={(v) => setSelectedTags((s) => s.filter((x) => x !== v))} />

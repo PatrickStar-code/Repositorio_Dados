@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api } from '@/lib/api-client'
 import { useNav } from '@/store/nav'
-import type { ProjectCard, Category, Technology, Tag } from '@/lib/types'
+import type { ProjectCard } from '@/lib/types'
 import { LoadingState, ErrorState } from '@/components/shared/states'
 import { StatusBadge } from '@/components/shared/badges'
 import { formatDate } from '@/lib/constants'
@@ -11,7 +11,6 @@ import { CategoryIcon } from '@/components/shared/category-icon'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Plus,
@@ -30,52 +29,45 @@ import {
   Lock,
 } from 'lucide-react'
 import { ProjectForm } from './project-form'
+import { AdminDataProvider, useAdminData } from './admin-data-context'
 import { useToast } from '@/hooks/use-toast'
 
 export function AdminPanel({ onLogout }: { onLogout: () => void }) {
+  return (
+    <AdminDataProvider>
+      <AdminPanelContent onLogout={onLogout} />
+    </AdminDataProvider>
+  )
+}
+
+function AdminPanelContent({ onLogout }: { onLogout: () => void }) {
   const { go } = useNav()
   const { toast } = useToast()
   const [tab, setTab] = useState('projects')
-
-  const [projects, setProjects] = useState<ProjectCard[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [technologies, setTechnologies] = useState<Technology[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<{ id: string | null; open: boolean }>({ id: null, open: false })
 
-  const refresh = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [p, c, t, tg] = await Promise.all([
-        api.projects(),
-        api.categories(),
-        api.technologies(),
-        api.tags(),
-      ])
-      setProjects(p.projects)
-      setCategories(c.categories)
-      setTechnologies(t.technologies)
-      setTags(tg.tags)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao carregar dados.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    refresh()
-  }, [])
+  const {
+    projects,
+    categories,
+    technologies,
+    tags,
+    loading,
+    error,
+    reload,
+    upsertProject,
+    removeProject,
+    addCategory,
+    removeCategory,
+    addTechnology,
+    addTag,
+  } = useAdminData()
 
   const onDelete = async (id: string, name: string) => {
     if (!window.confirm(`Excluir o projeto "${name}"? Esta ação não pode ser desfeita.`)) return
     try {
       await api.deleteProject(id)
+      removeProject(id)
       toast({ title: 'Projeto excluído' })
-      refresh()
     } catch (e) {
       toast({ title: 'Erro ao excluir', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     }
@@ -83,31 +75,31 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
   const onToggleFeatured = async (p: ProjectCard) => {
     try {
-      await api.updateProject(p.id, { isFeatured: !p.isFeatured })
+      const r = await api.updateProject(p.id, { isFeatured: !p.isFeatured })
+      upsertProject(r.project)
       toast({ title: !p.isFeatured ? 'Marcado como destaque' : 'Removido dos destaques' })
-      refresh()
-    } catch {
-      toast({ title: 'Erro', variant: 'destructive' })
+    } catch (e) {
+      toast({ title: 'Erro', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     }
   }
 
   const onTogglePublic = async (p: ProjectCard) => {
     try {
-      await api.updateProject(p.id, { isPublic: !p.isPublic })
+      const r = await api.updateProject(p.id, { isPublic: !p.isPublic })
+      upsertProject(r.project)
       toast({ title: !p.isPublic ? 'Projeto publicado' : 'Projeto tornado privado' })
-      refresh()
-    } catch {
-      toast({ title: 'Erro', variant: 'destructive' })
+    } catch (e) {
+      toast({ title: 'Erro', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     }
   }
 
   const onToggleConfidential = async (p: ProjectCard) => {
     try {
-      await api.updateProject(p.id, { isConfidential: !p.isConfidential })
+      const r = await api.updateProject(p.id, { isConfidential: !p.isConfidential })
+      upsertProject(r.project)
       toast({ title: !p.isConfidential ? 'Marcado como confidencial' : 'Removido de confidencial' })
-      refresh()
-    } catch {
-      toast({ title: 'Erro', variant: 'destructive' })
+    } catch (e) {
+      toast({ title: 'Erro', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
     }
   }
 
@@ -118,7 +110,7 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
   }
 
   if (loading) return <LoadingState message="Carregando painel..." />
-  if (error) return <ErrorState message={error} onRetry={refresh} />
+  if (error) return <ErrorState message={error} onRetry={reload} />
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
@@ -229,12 +221,12 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             title="Categorias"
             items={categories.map((c) => ({ id: c.id, name: c.name, sub: `${c.projectCount ?? 0} projetos`, iconName: c.icon }))}
             onAdd={async (name) => {
-              await fetch('/api/categories', { method: 'POST', body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' } })
-              refresh()
+              const r = await api.createCategory({ name })
+              addCategory(r.category)
             }}
             onDelete={async (id) => {
-              await fetch(`/api/categories/${id}`, { method: 'DELETE' })
-              refresh()
+              await api.deleteCategory(id)
+              removeCategory(id)
             }}
           />
         </TabsContent>
@@ -245,8 +237,8 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             title="Tecnologias"
             items={technologies.map((t) => ({ id: t.id, name: t.name, sub: `${t.projectCount ?? 0} projetos`, color: t.color }))}
             onAdd={async (name) => {
-              await fetch('/api/technologies', { method: 'POST', body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' } })
-              refresh()
+              const r = await api.createTechnology({ name })
+              addTechnology(r.technology)
             }}
           />
         </TabsContent>
@@ -257,8 +249,8 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             title="Tags"
             items={tags.map((t) => ({ id: t.id, name: t.name, sub: `${t.projectCount ?? 0} projetos` }))}
             onAdd={async (name) => {
-              await fetch('/api/tags', { method: 'POST', body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' } })
-              refresh()
+              const r = await api.createTag({ name })
+              addTag(r.tag)
             }}
           />
         </TabsContent>
@@ -268,12 +260,10 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
       {editing.open && (
         <ProjectForm
           projectId={editing.id}
-          categories={categories}
-          technologies={technologies}
           onClose={() => setEditing({ id: null, open: false })}
-          onSaved={() => {
+          onSaved={(savedProject) => {
+            upsertProject(savedProject)
             setEditing({ id: null, open: false })
-            refresh()
           }}
         />
       )}
