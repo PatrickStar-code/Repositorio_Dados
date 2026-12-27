@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import type { PowerBiConfigView, ProjectDetail } from '@/lib/types'
 import { api } from '@/lib/api-client'
+import { powerBiFormSchema, type PowerBiFormValues } from '@/lib/schemas'
 import { useAppCache } from '@/store/app-cache'
-import { extractPowerBiEmbedUrl } from '@/lib/github'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -38,49 +40,51 @@ export function PowerBiRenderer({
   const invalidatePortfolio = useAppCache((s) => s.invalidatePortfolio)
   const [config, setConfig] = useState<PowerBiConfigView | null>(project.powerbiConfig)
   const [editing, setEditing] = useState(!project.powerbiConfig && canEdit)
-  const [embedUrl, setEmbedUrl] = useState(project.powerbiConfig?.embedUrl ?? '')
-  const [accessType, setAccessType] = useState<'public' | 'authenticated'>(project.powerbiConfig?.accessType ?? 'public')
-  const [description, setDescription] = useState(project.powerbiConfig?.description ?? '')
-  const [kpisText, setKpisText] = useState(project.powerbiConfig?.kpis ?? '')
-  const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(false)
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<PowerBiFormValues>({
+    resolver: zodResolver(powerBiFormSchema),
+    defaultValues: {
+      embedUrl: project.powerbiConfig?.embedUrl ?? '',
+      accessType: project.powerbiConfig?.accessType ?? 'public',
+      description: project.powerbiConfig?.description ?? '',
+      kpis: project.powerbiConfig?.kpis ?? '',
+    },
+  })
 
   useEffect(() => {
     setConfig(project.powerbiConfig)
-    setEmbedUrl(project.powerbiConfig?.embedUrl ?? '')
-    setAccessType(project.powerbiConfig?.accessType ?? 'public')
-    setDescription(project.powerbiConfig?.description ?? '')
-    setKpisText(project.powerbiConfig?.kpis ?? '')
+    reset({
+      embedUrl: project.powerbiConfig?.embedUrl ?? '',
+      accessType: project.powerbiConfig?.accessType ?? 'public',
+      description: project.powerbiConfig?.description ?? '',
+      kpis: project.powerbiConfig?.kpis ?? '',
+    })
     setEditing(!project.powerbiConfig && canEdit)
-  }, [project.powerbiConfig, canEdit])
+  }, [project.powerbiConfig, canEdit, reset])
 
-  const save = async () => {
-    const cleanUrl = extractPowerBiEmbedUrl(embedUrl)
-    if (!cleanUrl) {
-      toast({ title: 'URL de incorporação obrigatória', variant: 'destructive' })
-      return
-    }
-    let parsedKpis: unknown = undefined
-    if (kpisText.trim()) {
-      try {
-        parsedKpis = JSON.parse(kpisText)
-        if (!Array.isArray(parsedKpis)) throw new Error('KPIs deve ser um array JSON.')
-      } catch {
-        toast({ title: 'JSON de KPIs inválido', description: 'Informe um array JSON válido ou deixe em branco.', variant: 'destructive' })
-        return
-      }
-    }
-    setSaving(true)
+  const onSubmit = async (values: PowerBiFormValues) => {
     try {
       const res = await api.powerbi.save(project.id, {
-        embedUrl: cleanUrl,
-        accessType,
-        description: description.trim() || null,
-        kpis: parsedKpis,
+        embedUrl: values.embedUrl,
+        accessType: values.accessType,
+        description: values.description.trim() || null,
+        kpis: values.kpis.trim() ? JSON.parse(values.kpis) : undefined,
       })
       const saved = res.config as PowerBiConfigView
       setConfig(saved)
-      setEmbedUrl(saved.embedUrl)
+      reset({
+        embedUrl: saved.embedUrl,
+        accessType: saved.accessType,
+        description: saved.description ?? '',
+        kpis: saved.kpis ?? '',
+      })
       setEditing(false)
       invalidatePortfolio()
       onMutated?.()
@@ -91,8 +95,6 @@ export function PowerBiRenderer({
         description: e instanceof Error ? e.message : undefined,
         variant: 'destructive',
       })
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -103,9 +105,7 @@ export function PowerBiRenderer({
     try {
       await api.powerbi.remove(project.id)
       setConfig(null)
-      setEmbedUrl('')
-      setDescription('')
-      setKpisText('')
+      reset({ embedUrl: '', accessType: 'public', description: '', kpis: '' })
       setEditing(canEdit)
       invalidatePortfolio()
       onMutated?.()
@@ -156,66 +156,62 @@ export function PowerBiRenderer({
           </div>
 
           {editing && (
-            <div className="mt-4 space-y-3 border-t border-border/50 pt-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-3 border-t border-border/50 pt-4" noValidate>
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">URL de incorporação (ou código iframe) *</Label>
-                <Input
-                  value={embedUrl}
-                  onChange={(e) => setEmbedUrl(e.target.value)}
-                  placeholder="https://app.powerbi.com/view?r=..."
-                  className="h-9 text-xs"
-                />
+                <Input placeholder="https://app.powerbi.com/view?r=..." className="h-9 text-xs" {...register('embedUrl')} />
+                {errors.embedUrl && <p className="text-[11px] text-destructive">{errors.embedUrl.message}</p>}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="min-w-0 space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Tipo de acesso</Label>
-                  <Select value={accessType} onValueChange={(v) => setAccessType(v as 'public' | 'authenticated')}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="public">Público (dados anonimizados)</SelectItem>
-                      <SelectItem value="authenticated">Autenticado (somente admin)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="accessType"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="public">Público (dados anonimizados)</SelectItem>
+                          <SelectItem value="authenticated">Autenticado (somente admin)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </div>
                 <div className="min-w-0 space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Descrição / contexto</Label>
-                  <Input
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Contexto da análise"
-                    className="h-9 text-xs"
-                  />
+                  <Input placeholder="Contexto da análise" className="h-9 text-xs" {...register('description')} />
                 </div>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">KPIs opcionais (JSON array)</Label>
                 <Textarea
-                  value={kpisText}
-                  onChange={(e) => setKpisText(e.target.value)}
                   placeholder='[{"label":"Faturamento","value":"R$ 1M","description":"Total anual"}]'
                   className="min-h-[60px] font-mono text-[11px]"
+                  {...register('kpis')}
                 />
+                {errors.kpis && <p className="text-[11px] text-destructive">{errors.kpis.message}</p>}
               </div>
               <div className="flex justify-end gap-2">
                 {config && (
-                  <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={removing || saving} className="gap-1 text-destructive">
+                  <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={removing || isSubmitting} className="gap-1 text-destructive">
                     {removing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                     Remover
                   </Button>
                 )}
-                <Button type="button" size="sm" onClick={save} disabled={saving || removing} className="gap-1.5">
-                  {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                <Button type="submit" size="sm" disabled={isSubmitting || removing} className="gap-1.5">
+                  {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                   Salvar dashboard
                 </Button>
               </div>
-            </div>
+            </form>
           )}
         </Card>
       )}
 
       {config && (
         <>
-          {/* Context + KPIs */}
           {config.description && (
             <Card className="border-border/60 bg-card/40 p-4">
               <div className="flex items-start gap-3">
@@ -242,7 +238,6 @@ export function PowerBiRenderer({
             </div>
           )}
 
-          {/* Access notice */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               {isAuth ? (
@@ -262,7 +257,6 @@ export function PowerBiRenderer({
             </Badge>
           </div>
 
-          {/* Embed */}
           <div className="overflow-hidden rounded-lg border border-border/60 bg-background">
             <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-3 py-2">
               <div className="flex items-center gap-2 text-xs font-medium text-foreground">
