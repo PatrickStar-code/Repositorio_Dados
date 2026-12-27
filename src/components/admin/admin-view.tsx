@@ -1,19 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api-client'
+import { useEffect } from 'react'
+import { useAppCache } from '@/store/app-cache'
 import { AdminLogin } from './admin-login'
 import { AdminPanel } from './admin-panel'
-import { LoadingState } from '@/components/shared/states'
+import { AdminTableSkeleton } from '@/components/shared/skeletons'
 
 export function AdminView() {
-  const [authed, setAuthed] = useState<boolean | null>(null)
+  const authenticated = useAppCache((s) => s.authenticated)
+  const loadSession = useAppCache((s) => s.loadSession)
+  const setAuthenticated = useAppCache((s) => s.setAuthenticated)
 
   useEffect(() => {
-    api.session().then((r) => setAuthed(r.authenticated))
-  }, [])
+    if (authenticated === null) {
+      loadSession().catch(() => setAuthenticated(false))
+    }
+  }, [authenticated, loadSession, setAuthenticated])
 
-  if (authed === null) return <LoadingState message="Verificando acesso..." />
-  if (!authed) return <AdminLogin onSuccess={() => setAuthed(true)} />
-  return <AdminPanel onLogout={() => setAuthed(false)} />
+  if (authenticated === null) return <AdminTableSkeleton rows={4} />
+  if (!authenticated) return <AdminLogin onSuccess={() => setAuthenticated(true)} />
+  return <AdminPanel onLogout={() => setAuthenticated(false)} />
 }

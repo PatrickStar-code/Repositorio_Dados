@@ -2,6 +2,7 @@
 
 import { CSSProperties, useMemo, useState } from 'react'
 import type { ExcelFileView, SheetData, SpreadsheetCell, SpreadsheetSheet, SpreadsheetWorkbook } from '@/lib/types'
+import { evaluateWorkbookFormulas } from '@/lib/spreadsheet-formulas'
 import { Button } from '@/components/ui/button'
 import { Download, ExternalLink, FileSpreadsheet, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -61,7 +62,8 @@ function isMergedChild(sheet: SpreadsheetSheet, row: number, column: number) {
 export function SpreadsheetViewer({ file }: { file: ExcelFileView }) {
   const workbook = useMemo(() => {
     if (!file.sheet) return null
-    return isWorkbook(file.sheet) ? file.sheet : legacyWorkbook(file.sheet)
+    const raw = isWorkbook(file.sheet) ? file.sheet : legacyWorkbook(file.sheet)
+    return evaluateWorkbookFormulas(raw)
   }, [file.sheet])
   const [activeSheet, setActiveSheet] = useState(0)
   const [selected, setSelected] = useState<{ row: number; column: number } | null>(null)

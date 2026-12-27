@@ -3,50 +3,32 @@ import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 import { serializeProjectCard } from '@/lib/serializers'
 import { publicProjectWhere } from '@/lib/visibility'
+import { slugify, normalizeUniqueNames } from '@/lib/slug'
+import { invalidatePortfolioServerCache, getProjectsData, type ProjectListParams } from '@/lib/server-data'
+import { publicCacheHeaders } from '@/lib/http-cache'
 
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
-
-// GET /api/projects?category=&technology=&status=&search=&featured=&limit=
+// GET /api/projects?category=&technology=&status=&search=&featured=&limit=&offset=
 export async function GET(req: NextRequest) {
-  const url = new URL(req.url)
-  const category = url.searchParams.get('category')
-  const technology = url.searchParams.get('technology')
-  const status = url.searchParams.get('status')
-  const search = url.searchParams.get('search')?.trim()
-  const featured = url.searchParams.get('featured')
+  const sp = new URL(req.url).searchParams
+  const params: ProjectListParams = {}
+  const category = sp.get('category')
+  const technology = sp.get('technology')
+  const status = sp.get('status')
+  const search = sp.get('search')?.trim()
+  if (category) params.category = category
+  if (technology) params.technology = technology
+  if (status) params.status = status
+  if (search) params.search = search.slice(0, 100)
+  if (sp.get('featured') === 'true') params.featured = true
+
+  const limit = Number(sp.get('limit'))
+  if (Number.isFinite(limit) && limit > 0) params.limit = Math.min(Math.floor(limit), 200)
+  const offset = Number(sp.get('offset'))
+  if (Number.isFinite(offset) && offset > 0) params.offset = Math.floor(offset)
+
   const includePrivate = await isAuthenticated()
-
-  const where: Record<string, unknown> = {}
-  if (!includePrivate) Object.assign(where, publicProjectWhere)
-  if (category) where.category = { slug: category }
-  if (status) where.status = status
-  if (featured === 'true') where.isFeatured = true
-  if (technology) where.technologies = { some: { technology: { slug: technology } } }
-  if (search) {
-    where.OR = [
-      { name: { contains: search } },
-      { summary: { contains: search } },
-      { description: { contains: search } },
-    ]
-  }
-
-  const projects = await db.project.findMany({
-    where,
-    include: {
-      category: true,
-      technologies: { include: { technology: true } },
-      tags: { include: { tag: true } },
-    },
-    orderBy: { updatedAt: 'desc' },
-  })
-
-  return NextResponse.json({ projects: projects.map(serializeProjectCard) })
+  const projects = await getProjectsData(params, includePrivate)
+  return NextResponse.json({ projects }, { headers: publicCacheHeaders(includePrivate) })
 }
 
 export async function POST(req: NextRequest) {
@@ -77,21 +59,51 @@ export async function POST(req: NextRequest) {
       tags = [],
     } = body
 
-    if (!name || !summary || !description || !categoryId) {
+    const cleanName = typeof name === 'string' ? name.trim() : ''
+    const cleanSummary = typeof summary === 'string' ? summary.trim() : ''
+    const cleanDescription = typeof description === 'string' ? description.trim() : ''
+
+    if (!cleanName || !cleanSummary || !cleanDescription || !categoryId) {
       return NextResponse.json({ error: 'Campos obrigatórios ausentes.' }, { status: 400 })
+    }
+
+    const baseSlug = slugify(cleanName)
+    if (!baseSlug) {
+      return NextResponse.json({ error: 'Nome do projeto inválido.' }, { status: 400 })
     }
 
     const category = await db.category.findUnique({ where: { id: categoryId } })
     if (!category) return NextResponse.json({ error: 'Categoria inválida.' }, { status: 400 })
 
-    const slug = slugify(name) + '-' + Math.random().toString(36).slice(2, 6)
+    const slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
+    const uniqueTechs = normalizeUniqueNames(technologies)
+    const uniqueTags = normalizeUniqueNames(tags)
+
+    const techRecords = await Promise.all(
+      uniqueTechs.map((t) =>
+        db.technology.upsert({
+          where: { slug: t.slug },
+          update: {},
+          create: { name: t.name, slug: t.slug },
+        }),
+      ),
+    )
+    const tagRecords = await Promise.all(
+      uniqueTags.map((t) =>
+        db.tag.upsert({
+          where: { slug: t.slug },
+          update: {},
+          create: { name: t.name, slug: t.slug },
+        }),
+      ),
+    )
 
     const project = await db.project.create({
       data: {
-        name,
+        name: cleanName,
         slug,
-        summary,
-        description,
+        summary: cleanSummary,
+        description: cleanDescription,
         categoryId,
         status,
         complexity,
@@ -107,29 +119,16 @@ export async function POST(req: NextRequest) {
         methodology: methodology || null,
         results: results || null,
         technologies: {
-          create: await Promise.all(
-            (technologies as string[]).map(async (name) => {
-              const t = await db.technology.upsert({
-                where: { slug: slugify(name) },
-                update: {},
-                create: { name, slug: slugify(name) },
-              })
-              return { technologyId: t.id }
-            }),
-          ),
+          create: techRecords.map((t) => ({ technologyId: t.id })),
         },
         tags: {
-          create: await Promise.all(
-            (tags as string[]).map(async (name) => {
-              const t = await db.tag.upsert({
-                where: { slug: slugify(name) },
-                update: {},
-                create: { name, slug: slugify(name) },
-              })
-              return { tagId: t.id }
-            }),
-          ),
+          create: tagRecords.map((t) => ({ tagId: t.id })),
         },
+      },
+      include: {
+        category: true,
+        technologies: { include: { technology: true } },
+        tags: { include: { tag: true } },
       },
     })
 
@@ -137,11 +136,12 @@ export async function POST(req: NextRequest) {
       data: {
         projectId: project.id,
         type: 'created',
-        message: `Projeto "${name}" criado em ${category.name}.`,
+        message: `Projeto "${cleanName}" criado em ${category.name}.`,
       },
     })
 
-    return NextResponse.json({ project: { id: project.id, slug: project.slug } }, { status: 201 })
+    invalidatePortfolioServerCache()
+    return NextResponse.json({ project: serializeProjectCard(project) }, { status: 201 })
   } catch (e) {
     console.error('Create project error:', e)
     return NextResponse.json({ error: 'Erro ao criar projeto.' }, { status: 500 })

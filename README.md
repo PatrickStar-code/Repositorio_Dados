@@ -25,9 +25,11 @@ referências de células, fórmulas e estilos disponíveis no arquivo.
    - `DIRECT_URL`: conexão direta (porta `5432`) usada pelo Prisma CLI nas migrações.
    - `ADMIN_USERNAME` e `ADMIN_PASSWORD`: credenciais do painel administrativo.
    - `PROXY_ALLOWED_HOSTS` (opcional): allowlist de hosts permitidos no proxy autenticado.
+   - `GITHUB_TOKEN` (opcional): token GitHub para aumentar o limite de requisições da aba *Códigos & Notebooks* ao listar repositórios públicos.
 2. Instale as dependências: `npm ci` (executa `prisma generate` via `postinstall`).
 3. Aplique as migrações no banco: `npm run db:deploy` (ou `npm run db:migrate` em desenvolvimento).
-4. Inicie a aplicação: `npm run dev`.
+4. (Opcional) Popule categorias, tecnologias, tags e projeto de exemplo executando `prisma/seed.sql` no SQL Editor do Supabase (idempotente).
+5. Inicie a aplicação: `npm run dev`.
 
 ## Scripts disponíveis
 
@@ -70,7 +72,17 @@ a aliases `@/` via `tests/register-alias.mjs`:
   tolerância a JSON inválido em planilhas.
 - `tests/spreadsheet.test.ts`: leitura de valores, fórmulas, células mescladas
   e truncamento acima de 1.000 linhas.
+- `tests/spreadsheet-formulas.test.ts`: avaliação de fórmulas (`SUM`/`SOMA`,
+  `AVERAGE`/`MEDIA`, `MIN`, `MAX`, `IF`/`SE`, aritmética, intervalos,
+  dependências encadeadas e proteção contra ciclos).
+- `tests/project-filters.test.ts`: normalização de filtros locais e headers HTTP de cache.
+- `tests/github.test.ts`: validação de URLs do GitHub, filtro de arquivos listáveis, parsing de notebooks `.ipynb` e extração de URL/iframe do Power BI.
+- `tests/schemas.test.ts`: validação Zod dos formulários de projeto, Power BI e login administrativo.
 - `tests/visibility.test.ts`: regra de acesso público vs. confidencial.
+- `tests/admin-state.test.ts`: normalização de nomes/slugs e atualização
+  incremental do estado administrativo.
+- `tests/charts.test.ts`: geometria dos gráficos de pizza/donut e barras com 0,
+  1 e múltiplos projetos.
 - `tests/utils.test.ts`: utilitário `cn()`.
 
 O workflow de CI em `.github/workflows/ci.yml` executa automaticamente em push
@@ -92,8 +104,10 @@ selecionar células ou consultar fórmulas.
 - Formatos aceitos: XLSX, XLS, CSV e TSV, até 10 MB.
 - A grade mostra colunas identificadas por letras, linhas numeradas, células
   mescladas e dimensões presentes no arquivo.
-- A barra `fx` apresenta a fórmula da célula selecionada e a grade mostra o
-  valor calculado que foi salvo pelo Excel.
+- A barra `fx` apresenta a fórmula da célula selecionada e a grade calcula e
+  exibe automaticamente os resultados de fórmulas (`SUM`/`SOMA`, `AVERAGE`/`MÉDIA`,
+  `MIN`, `MAX`, `COUNT`, `IF`/`SE`, aritmética e referências encadeadas), mesmo
+  quando o arquivo salvo não traz o valor em cache.
 - Cores, fonte, alinhamento e bordas são preservados quando informados pelo
   arquivo. Arquivos muito grandes exibem, por aba, até 1.000 linhas e 100
   colunas, com aviso de truncamento.

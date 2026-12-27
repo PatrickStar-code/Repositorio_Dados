@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { isAuthenticated } from '@/lib/auth'
 
-const slugify = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+import { slugify } from '@/lib/slug'
+import { invalidatePortfolioServerCache } from '@/lib/server-data'
 
 export async function GET() {
   const tags = await db.tag.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { projects: true } } } })
@@ -18,10 +18,13 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json()
   const { name } = body
-  if (!name) return NextResponse.json({ error: 'Nome obrigatório.' }, { status: 400 })
+  const cleanName = typeof name === 'string' ? name.trim() : ''
+  const resolvedSlug = slugify(cleanName)
+  if (!cleanName || !resolvedSlug) return NextResponse.json({ error: 'Nome obrigatório.' }, { status: 400 })
   try {
-    const tag = await db.tag.create({ data: { name, slug: slugify(name) } })
-    return NextResponse.json({ tag }, { status: 201 })
+    const tag = await db.tag.create({ data: { name: cleanName, slug: resolvedSlug } })
+    invalidatePortfolioServerCache()
+    return NextResponse.json({ tag: { ...tag, projectCount: 0 } }, { status: 201 })
   } catch {
     return NextResponse.json({ error: 'Tag já existe.' }, { status: 400 })
   }

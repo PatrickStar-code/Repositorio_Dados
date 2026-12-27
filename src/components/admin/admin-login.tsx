@@ -1,7 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { api } from '@/lib/api-client'
+import { adminLoginSchema, type AdminLoginValues } from '@/lib/schemas'
 import { useNav } from '@/store/nav'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,23 +13,25 @@ import { Card } from '@/components/ui/card'
 import { ShieldCheck, Lock, User, Loader2, ArrowLeft, KeyRound } from 'lucide-react'
 
 export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
-  const { go } = useNav()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const go = useNav((s) => s.go)
+  const [serverError, setServerError] = useState<string | null>(null)
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<AdminLoginValues>({
+    resolver: zodResolver(adminLoginSchema),
+    defaultValues: { username: '', password: '' },
+  })
+
+  const onSubmit = async (values: AdminLoginValues) => {
+    setServerError(null)
     try {
-      await api.login(username, password)
+      await api.login(values.username, values.password)
       onSuccess()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Credenciais inválidas.')
-    } finally {
-      setLoading(false)
+      setServerError(err instanceof Error ? err.message : 'Credenciais inválidas.')
     }
   }
 
@@ -34,6 +39,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
     <div className="login-wrap flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
         <button
+          type="button"
           onClick={() => go({ name: 'dashboard' })}
           className="mb-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
@@ -53,22 +59,22 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
             </div>
           </div>
 
-          <form onSubmit={submit} className="login-body space-y-4 p-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="login-body space-y-4 p-6" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="username" className="text-xs">Usuário</Label>
               <div className="relative">
                 <User className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
                   placeholder="admin"
                   className="h-9 pl-8"
                   autoComplete="username"
-                  required
+                  {...register('username')}
                 />
               </div>
+              {errors.username && <p className="text-[11px] text-destructive">{errors.username.message}</p>}
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="password" className="text-xs">Senha</Label>
               <div className="relative">
@@ -76,25 +82,24 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
                 <Input
                   id="password"
                   type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="h-9 pl-8"
                   autoComplete="current-password"
-                  required
+                  {...register('password')}
                 />
               </div>
+              {errors.password && <p className="text-[11px] text-destructive">{errors.password.message}</p>}
             </div>
 
-            {error && (
+            {serverError && (
               <div className="err flex items-center gap-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
                 <span>⚠</span>
-                <span>{error}</span>
+                <span>{serverError}</span>
               </div>
             )}
 
-            <Button type="submit" disabled={loading} className="w-full gap-2">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+            <Button type="submit" disabled={isSubmitting} className="w-full gap-2">
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               Entrar
             </Button>
 

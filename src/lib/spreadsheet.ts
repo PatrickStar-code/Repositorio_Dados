@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx'
+import { evaluateWorkbookFormulas } from './spreadsheet-formulas.ts'
 
 const MAX_ROWS_PER_SHEET = 1_000
 const MAX_COLUMNS_PER_SHEET = 100
@@ -106,5 +107,5 @@ export function parseSpreadsheet(buffer: ArrayBuffer): SpreadsheetWorkbook {
       truncated,
     }
   })
-  return { version: 1, sheets, truncated: anyTruncated }
+  return evaluateWorkbookFormulas({ version: 1, sheets, truncated: anyTruncated })
 }

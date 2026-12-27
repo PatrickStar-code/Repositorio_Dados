@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNav } from '@/store/nav'
-import { api } from '@/lib/api-client'
-import type { ProjectCard, Category, Technology } from '@/lib/types'
+import { useAppCache } from '@/store/app-cache'
+import { loadProjects, peekProjects } from '@/lib/client-cache'
+import type { ProjectCard } from '@/lib/types'
 import { ProjectCardItem } from '@/components/shared/project-card'
-import { LoadingState, ErrorState, EmptyState } from '@/components/shared/states'
+import { ProjectGridSkeleton } from '@/components/shared/skeletons'
+import { ErrorState, EmptyState } from '@/components/shared/states'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -32,13 +34,18 @@ function Chip({ children, onRemove }: { children: React.ReactNode; onRemove: () 
 }
 
 export function ProjectsView() {
-  const { view, go } = useNav()
+  const view = useNav((s) => s.view)
+  const go = useNav((s) => s.go)
+  const categories = useAppCache((s) => s.categories)
+  const technologies = useAppCache((s) => s.technologies)
+  const loadCategories = useAppCache((s) => s.loadCategories)
+  const loadTechnologies = useAppCache((s) => s.loadTechnologies)
+
   const currentView = view.name === 'projects' ? view : { name: 'projects' as const }
 
-  const [categories, setCategories] = useState<Category[]>([])
-  const [technologies, setTechnologies] = useState<Technology[]>([])
-  const [projects, setProjects] = useState<ProjectCard[]>([])
-  const [loading, setLoading] = useState(true)
+  // null = nothing to show yet (skeleton). Previous results stay visible (dimmed) while a new query loads.
+  const [projects, setProjects] = useState<ProjectCard[] | null>(null)
+  const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const category = ('category' in currentView && currentView.category) || 'all'
@@ -53,25 +60,52 @@ export function ProjectsView() {
   }, [search])
 
   useEffect(() => {
-    Promise.all([api.categories(), api.technologies()]).then(([c, t]) => {
-      setCategories(c.categories)
-      setTechnologies(t.technologies)
-    })
-  }, [])
+    loadCategories().catch(() => {})
+    loadTechnologies().catch(() => {})
+  }, [loadCategories, loadTechnologies])
+
+  // Debounce live search typing (300ms) while preserving Enter submit
+  useEffect(() => {
+    const trimmed = searchInput.trim()
+    if (trimmed === search) return
+    const timer = setTimeout(() => {
+      go({
+        name: 'projects',
+        category: category !== 'all' ? category : undefined,
+        technology: technology !== 'all' ? technology : undefined,
+        status: status !== 'all' ? status : undefined,
+        search: trimmed || undefined,
+      })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, search, category, technology, status, go])
 
   useEffect(() => {
     let active = true
-    setLoading(true)
+    const params = { category, technology, status, search }
+    const cached = peekProjects(params)
+
     setError(null)
-    const params: Record<string, string> = {}
-    if (category !== 'all') params.category = category
-    if (technology !== 'all') params.technology = technology
-    if (status !== 'all') params.status = status
-    if (search) params.search = search
-    api.projects(params)
-      .then((r) => active && setProjects(r.projects))
-      .catch((e) => active && setError(e instanceof Error ? e.message : 'Erro ao carregar projetos.'))
-      .finally(() => active && setLoading(false))
+    if (cached) {
+      // Instant: from cache, or filtered locally from the cached full list
+      setProjects(cached.data)
+      setPending(false)
+      if (cached.fresh) return
+    } else {
+      setPending(true)
+    }
+
+    loadProjects(params)
+      .then((data) => {
+        if (!active) return
+        setProjects(data)
+        setPending(false)
+      })
+      .catch((e) => {
+        if (!active) return
+        setError(e instanceof Error ? e.message : 'Erro ao carregar projetos.')
+        setPending(false)
+      })
     return () => {
       active = false
     }
@@ -80,42 +114,53 @@ export function ProjectsView() {
   const activeFilterCount =
     (category !== 'all' ? 1 : 0) + (technology !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0) + (search ? 1 : 0)
 
-  const clearFilters = () => go({ name: 'projects' })
+  const clearFilters = useCallback(() => go({ name: 'projects' }), [go])
 
-  const updateFilter = (key: 'category' | 'technology' | 'status', value: string) => {
-    go({
-      name: 'projects',
-      category: key === 'category' && value !== 'all' ? value : category !== 'all' ? category : undefined,
-      technology: key === 'technology' && value !== 'all' ? value : technology !== 'all' ? technology : undefined,
-      status: key === 'status' && value !== 'all' ? value : status !== 'all' ? status : undefined,
-      search: search || undefined,
-    })
-  }
+  const updateFilter = useCallback(
+    (key: 'category' | 'technology' | 'status', value: string) => {
+      go({
+        name: 'projects',
+        category: key === 'category' ? (value !== 'all' ? value : undefined) : category !== 'all' ? category : undefined,
+        technology: key === 'technology' ? (value !== 'all' ? value : undefined) : technology !== 'all' ? technology : undefined,
+        status: key === 'status' ? (value !== 'all' ? value : undefined) : status !== 'all' ? status : undefined,
+        search: search || undefined,
+      })
+    },
+    [go, category, technology, status, search],
+  )
 
-  const onSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    go({
-      name: 'projects',
-      category: category !== 'all' ? category : undefined,
-      technology: technology !== 'all' ? technology : undefined,
-      status: status !== 'all' ? status : undefined,
-      search: searchInput.trim() || undefined,
-    })
-  }
+  const onSearchSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault()
+      go({
+        name: 'projects',
+        category: category !== 'all' ? category : undefined,
+        technology: technology !== 'all' ? technology : undefined,
+        status: status !== 'all' ? status : undefined,
+        search: searchInput.trim() || undefined,
+      })
+    },
+    [go, category, technology, status, searchInput],
+  )
+
+  const activeCategory = useMemo(
+    () => (category !== 'all' && category !== 'featured' ? categories.find((c) => c.slug === category) : undefined),
+    [categories, category],
+  )
+
+  const headerTitle = category === 'featured' ? 'Destaques' : activeCategory?.name ?? 'Projetos'
+  const headerDescription =
+    category === 'featured'
+      ? 'Projetos selecionados como destaque na plataforma.'
+      : activeCategory?.description ??
+        'Explore todos os projetos cadastrados, com filtros por categoria, tecnologia e status.'
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-1">
-        <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">
-          {category !== 'all'
-            ? categories.find((c) => c.slug === category)?.name ?? 'Projetos'
-            : 'Projetos'}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {category !== 'all' && categories.find((c) => c.slug === category)?.description}
-          {category === 'all' && 'Explore todos os projetos cadastrados, com filtros por categoria, tecnologia e status.'}
-        </p>
+        <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">{headerTitle}</h1>
+        <p className="text-sm text-muted-foreground">{headerDescription}</p>
       </div>
 
       {/* Filter bar */}
@@ -138,6 +183,7 @@ export function ProjectsView() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
+                <SelectItem value="featured">Destaques</SelectItem>
                 {categories.map((c) => (
                   <SelectItem key={c.id} value={c.slug}>
                     {c.name}
@@ -188,12 +234,12 @@ export function ProjectsView() {
           <span className="text-muted-foreground">Filtros ativos:</span>
           {category !== 'all' && (
             <Chip onRemove={() => updateFilter('category', 'all')}>
-              {categories.find((c) => c.slug === category)?.name}
+              {category === 'featured' ? 'Destaques' : activeCategory?.name ?? category}
             </Chip>
           )}
           {technology !== 'all' && (
             <Chip onRemove={() => updateFilter('technology', 'all')}>
-              {technologies.find((t) => t.slug === technology)?.name}
+              {technologies.find((t) => t.slug === technology)?.name ?? technology}
             </Chip>
           )}
           {status !== 'all' && (
@@ -201,30 +247,39 @@ export function ProjectsView() {
               {STATUS_OPTIONS.find((s) => s.value === status)?.label}
             </Chip>
           )}
-          {search && <Chip onRemove={() => go({ name: 'projects', category, technology, status })}>"{search}"</Chip>}
+          {search && <Chip onRemove={() => go({ name: 'projects', category, technology, status })}>&quot;{search}&quot;</Chip>}
         </div>
       )}
 
       {/* Results count */}
-      {!loading && !error && (
-        <div className="count-note mb-4 text-xs text-muted-foreground">
-          {projects.length} projeto{projects.length !== 1 ? 's' : ''} encontrado{projects.length !== 1 ? 's' : ''}
+      {projects && !error && (
+        <div className="count-note mb-4 flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+          {pending ? (
+            <span className="animate-pulse">Buscando...</span>
+          ) : (
+            <>
+              {projects.length} projeto{projects.length !== 1 ? 's' : ''} encontrado{projects.length !== 1 ? 's' : ''}
+            </>
+          )}
         </div>
       )}
 
       {/* Content */}
-      {loading ? (
-        <LoadingState message="Carregando projetos..." />
-      ) : error ? (
+      {error ? (
         <ErrorState message={error} />
-      ) : projects.length === 0 ? (
+      ) : projects === null ? (
+        <ProjectGridSkeleton />
+      ) : projects.length === 0 && !pending ? (
         <EmptyState
           title="Nenhum projeto encontrado"
           description="Ajuste os filtros ou tente outra busca."
           icon={<FolderKanban className="h-10 w-10" />}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={`grid grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 lg:grid-cols-3 ${pending ? 'opacity-50' : 'opacity-100'}`}
+          aria-busy={pending}
+        >
           {projects.map((p) => (
             <ProjectCardItem key={p.id} project={p} />
           ))}

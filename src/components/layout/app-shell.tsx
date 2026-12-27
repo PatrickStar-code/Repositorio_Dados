@@ -1,6 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import { useNav } from '@/store/nav'
+import { useAppCache, type InitialAppData } from '@/store/app-cache'
 import { Sidebar } from '@/components/layout/sidebar'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
@@ -11,11 +13,16 @@ import { AdminView } from '@/components/admin/admin-view'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
-export function AppShell() {
+export function AppShell({ initialData }: { initialData?: InitialAppData }) {
   const { view, sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen } = useNav()
+  const hydrate = useAppCache((s) => s.hydrate)
+
+  useEffect(() => {
+    hydrate(initialData)
+  }, [hydrate, initialData])
 
   return (
-    <div className="flex min-h-screen flex-col bg-background bg-grid">
+    <div className="relative z-10 flex min-h-screen flex-col bg-transparent bg-grid">
       <div className="flex flex-1">
         {/* Desktop sidebar */}
         <aside
@@ -29,7 +36,7 @@ export function AppShell() {
 
         {/* Mobile sidebar */}
         <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-          <SheetContent side="left" className="w-72 p-0">
+          <SheetContent side="left" className="w-72 max-w-[85vw] p-0">
             <Sidebar mobile />
           </SheetContent>
         </Sheet>

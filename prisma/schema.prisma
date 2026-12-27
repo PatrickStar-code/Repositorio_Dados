@@ -22,6 +22,8 @@ model Category {
   order       Int       @default(0)
   createdAt   DateTime  @default(now())
   projects    Project[]
+
+  @@index([order])
 }
 
 model Project {
@@ -56,6 +58,12 @@ model Project {
   excelFiles      ExcelFile[]
   powerbiConfig   PowerBiConfig?
   projectFiles    ProjectFile[]
+
+  @@index([categoryId])
+  @@index([isPublic, isConfidential, updatedAt(sort: Desc)])
+  @@index([status])
+  @@index([isFeatured])
+  @@index([createdAt(sort: Desc)])
 }
 
 model Technology {
@@ -80,6 +88,7 @@ model ProjectTechnology {
   technology   Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
 
   @@id([projectId, technologyId])
+  @@index([technologyId])
 }
 
 model ProjectTag {
@@ -89,6 +98,7 @@ model ProjectTag {
   tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([projectId, tagId])
+  @@index([tagId])
 }
 
 model Activity {
@@ -98,6 +108,9 @@ model Activity {
   type      String // created | updated | status_changed | featured | published | unpublished
   message   String
   createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@index([createdAt(sort: Desc)])
 }
 
 model ApiEndpoint {
@@ -114,6 +127,8 @@ model ApiEndpoint {
   responseExample String?
   order           Int      @default(0)
   createdAt       DateTime @default(now())
+
+  @@index([projectId, order])
 }
 
 model StudyMaterial {
@@ -128,6 +143,8 @@ model StudyMaterial {
   filePath  String?
   status    String   @default("completed") // completed | in_progress | planned
   createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt(sort: Desc)])
 }
 
 model ExcelFile {
@@ -143,6 +160,8 @@ model ExcelFile {
   sheetData   String? // JSON: { columns: string[], rows: string[][] }
   rowCount    Int      @default(0)
   createdAt   DateTime @default(now())
+
+  @@index([projectId, createdAt(sort: Desc)])
 }
 
 model PowerBiConfig {
@@ -169,6 +188,8 @@ model ProjectFile {
   fileType    String // notebook | script | data | document | image
   description String?
   createdAt   DateTime @default(now())
+
+  @@index([projectId, createdAt(sort: Desc)])
 }
 
 model AdminSession {
@@ -176,4 +197,6 @@ model AdminSession {
   token     String   @unique
   createdAt DateTime @default(now())
   expiresAt DateTime
+
+  @@index([expiresAt])
 }

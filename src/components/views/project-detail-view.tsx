@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api-client'
+import { useCallback, useEffect, useState } from 'react'
+import { loadProject, peekProject } from '@/lib/client-cache'
 import { useNav } from '@/store/nav'
+import { useAppCache } from '@/store/app-cache'
 import type { ProjectDetail } from '@/lib/types'
-import { LoadingState, ErrorState } from '@/components/shared/states'
+import { ErrorState } from '@/components/shared/states'
+import { ProjectDetailSkeleton } from '@/components/shared/skeletons'
 import { StatusBadge, ComplexityBadge, TechBadge, ConfidentialBadge } from '@/components/shared/badges'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { formatDate, relativeTime } from '@/lib/constants'
@@ -35,6 +37,7 @@ import { StudiesRenderer } from './renderers/studies-renderer'
 const CATEGORY_TAB_LABEL: Record<string, string> = {
   excel: 'Planilhas',
   powerbi: 'Dashboard',
+  'power-bi': 'Dashboard',
   api: 'Endpoints',
   python: 'Códigos & Notebooks',
   sql: 'Scripts & Consultas',
@@ -43,12 +46,13 @@ const CATEGORY_TAB_LABEL: Record<string, string> = {
   outros: 'Arquivos',
 }
 
-function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean) {
+function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean, onMutated: () => void) {
   switch (slug) {
     case 'excel':
-      return <ExcelRenderer project={project} canEdit={canEdit} />
+      return <ExcelRenderer project={project} canEdit={canEdit} onMutated={onMutated} />
     case 'powerbi':
-      return <PowerBiRenderer project={project} canEdit={canEdit} />
+    case 'power-bi':
+      return <PowerBiRenderer project={project} canEdit={canEdit} onMutated={onMutated} />
     case 'api':
       return <ApiRenderer project={project} canEdit={canEdit} />
     case 'python':
@@ -62,30 +66,41 @@ function rendererFor(slug: string, project: ProjectDetail, canEdit: boolean) {
 }
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
-  const { go } = useNav()
+  const go = useNav((s) => s.go)
+  const authenticated = useAppCache((s) => s.authenticated)
+  const loadSession = useAppCache((s) => s.loadSession)
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [canEdit, setCanEdit] = useState(false)
 
   useEffect(() => {
     let active = true
-    setLoading(true)
+    // Stale-while-revalidate: show the cached project instantly (prefetched on card hover), refresh in background
+    const cached = peekProject(projectId)
+    setProject(cached ? cached.data : null)
+    setLoading(!cached)
     setError(null)
-    Promise.all([api.project(projectId), api.session()])
-      .then(([r, s]) => {
+    Promise.all([loadProject(projectId), loadSession()])
+      .then(([data]) => {
         if (!active) return
-        setProject(r.project)
-        setCanEdit(s.authenticated)
+        setProject(data)
       })
       .catch((e) => active && setError(e instanceof Error ? e.message : 'Erro ao carregar projeto.'))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
+  }, [projectId, loadSession])
+
+  const refreshProject = useCallback(() => {
+    loadProject(projectId, true)
+      .then((data) => setProject(data))
+      .catch(() => {})
   }, [projectId])
 
-  if (loading) return <LoadingState message="Carregando projeto..." />
+  const canEdit = Boolean(authenticated)
+
+  if (loading && !project) return <ProjectDetailSkeleton />
   if (error || !project) return <ErrorState message={error || 'Projeto não encontrado.'} onRetry={() => go({ name: 'projects' })} />
 
   const tabLabel = CATEGORY_TAB_LABEL[project.category.slug] ?? 'Conteúdo'
@@ -233,7 +248,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
         {/* Interactive (category-specific) */}
         <TabsContent value="interactive" className="mt-0">
-          {rendererFor(project.category.slug, project, canEdit)}
+          {rendererFor(project.category.slug, project, canEdit, refreshProject)}
         </TabsContent>
 
         {/* Technologies */}

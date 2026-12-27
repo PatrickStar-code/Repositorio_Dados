@@ -1,8 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { api } from '@/lib/api-client'
-import type { ProjectDetail, Category, Technology, ApiEndpointView, StudyMaterialView, ExcelFileView, ProjectFileView, PowerBiConfigView } from '@/lib/types'
+import { PROJECT_FORM_DEFAULTS, projectFormSchema, type ProjectFormValues } from '@/lib/schemas'
+import type { ProjectCard, ProjectDetail, ApiEndpointView, StudyMaterialView, ExcelFileView, ProjectFileView, PowerBiConfigView } from '@/lib/types'
+import { useAdminData } from './admin-data-context'
+import { useAppCache } from '@/store/app-cache'
+import { FormSkeleton } from '@/components/shared/skeletons'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -49,44 +55,39 @@ const COMPLEXITY_OPTS = [
 
 export function ProjectForm({
   projectId,
-  categories,
-  technologies,
   onClose,
   onSaved,
 }: {
   projectId: string | null
-  categories: Category[]
-  technologies: Technology[]
   onClose: () => void
-  onSaved: () => void
+  onSaved: (project: ProjectCard) => void
 }) {
+  const { categories, technologies, tags } = useAdminData()
   const { toast } = useToast()
   const [loading, setLoading] = useState(!!projectId)
-  const [saving, setSaving] = useState(false)
   const [project, setProject] = useState<ProjectDetail | null>(null)
-
-  // Form fields
-  const [name, setName] = useState('')
-  const [summary, setSummary] = useState('')
-  const [description, setDescription] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [status, setStatus] = useState('in_progress')
-  const [complexity, setComplexity] = useState('medium')
-  const [isPublic, setIsPublic] = useState(true)
-  const [isFeatured, setIsFeatured] = useState(false)
-  const [isConfidential, setIsConfidential] = useState(false)
-  const [githubUrl, setGithubUrl] = useState('')
-  const [demoUrl, setDemoUrl] = useState('')
-  const [externalUrl, setExternalUrl] = useState('')
-  const [coverImage, setCoverImage] = useState('')
-  const [problem, setProblem] = useState('')
-  const [objective, setObjective] = useState('')
-  const [methodology, setMethodology] = useState('')
-  const [results, setResults] = useState('')
   const [techInput, setTechInput] = useState('')
-  const [selectedTechs, setSelectedTechs] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
-  const [selectedTags, setSelectedTags] = useState<string[]>([])
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<ProjectFormValues>({
+    resolver: zodResolver(projectFormSchema),
+    defaultValues: {
+      ...PROJECT_FORM_DEFAULTS,
+      categoryId: categories[0]?.id ?? '',
+    },
+  })
+
+  const categoryId = useWatch({ control, name: 'categoryId' })
+  const isConfidential = useWatch({ control, name: 'isConfidential' })
+  const selectedTechs = useWatch({ control, name: 'technologies' })
+  const selectedTags = useWatch({ control, name: 'tags' })
 
   // Sub-resources
   const [endpoints, setEndpoints] = useState<ApiEndpointView[]>([])
@@ -97,7 +98,10 @@ export function ProjectForm({
 
   useEffect(() => {
     if (!projectId) {
-      setCategoryId(categories[0]?.id ?? '')
+      reset({
+        ...PROJECT_FORM_DEFAULTS,
+        categoryId: categories[0]?.id ?? '',
+      })
       return
     }
     let active = true
@@ -107,25 +111,27 @@ export function ProjectForm({
         if (!active) return
         const p = r.project
         setProject(p)
-        setName(p.name)
-        setSummary(p.summary)
-        setDescription(p.description)
-        setCategoryId(p.categoryId)
-        setStatus(p.status)
-        setComplexity(p.complexity)
-        setIsPublic(p.isPublic)
-        setIsFeatured(p.isFeatured)
-        setIsConfidential(p.isConfidential)
-        setGithubUrl(p.githubUrl ?? '')
-        setDemoUrl(p.demoUrl ?? '')
-        setExternalUrl(p.externalUrl ?? '')
-        setCoverImage(p.coverImage ?? '')
-        setProblem(p.problem ?? '')
-        setObjective(p.objective ?? '')
-        setMethodology(p.methodology ?? '')
-        setResults(p.results ?? '')
-        setSelectedTechs(p.technologies.map((t) => t.name))
-        setSelectedTags(p.tags.map((t) => t.name))
+        reset({
+          name: p.name,
+          summary: p.summary,
+          description: p.description,
+          categoryId: p.categoryId,
+          status: p.status,
+          complexity: p.complexity,
+          isPublic: p.isPublic,
+          isFeatured: p.isFeatured,
+          isConfidential: p.isConfidential,
+          githubUrl: p.githubUrl ?? '',
+          demoUrl: p.demoUrl ?? '',
+          externalUrl: p.externalUrl ?? '',
+          coverImage: p.coverImage ?? '',
+          problem: p.problem ?? '',
+          objective: p.objective ?? '',
+          methodology: p.methodology ?? '',
+          results: p.results ?? '',
+          technologies: p.technologies.map((t) => t.name),
+          tags: p.tags.map((t) => t.name),
+        })
         setEndpoints(p.apiEndpoints)
         setMaterials(p.studyMaterials)
         setExcelFiles(p.excelFiles)
@@ -136,70 +142,38 @@ export function ProjectForm({
     return () => {
       active = false
     }
-  }, [projectId])
+  }, [projectId, reset])
 
   const selectedCategory = categories.find((c) => c.id === categoryId)
   const catSlug = selectedCategory?.slug ?? ''
 
-  const save = async () => {
-    if (!name || !summary || !description || !categoryId) {
-      toast({ title: 'Preencha os campos obrigatórios', description: 'Nome, resumo, descrição e categoria.', variant: 'destructive' })
-      return
-    }
-    setSaving(true)
+  const onSubmit = async (values: ProjectFormValues) => {
     try {
-      const payload = {
-        name,
-        summary,
-        description,
-        categoryId,
-        status,
-        complexity,
-        isPublic,
-        isFeatured,
-        isConfidential,
-        githubUrl,
-        demoUrl,
-        externalUrl,
-        coverImage,
-        problem,
-        objective,
-        methodology,
-        results,
-        technologies: selectedTechs,
-        tags: selectedTags,
-      }
-      let id = projectId
-      if (id) {
-        await api.updateProject(id, payload)
-      } else {
-        const r = await api.createProject(payload)
-        id = r.project.id
-      }
+      const r = projectId
+        ? await api.updateProject(projectId, values)
+        : await api.createProject(values)
       toast({ title: projectId ? 'Projeto atualizado' : 'Projeto criado' })
-      onSaved()
+      onSaved(r.project)
     } catch (e) {
       toast({ title: 'Erro ao salvar', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
-    } finally {
-      setSaving(false)
     }
   }
 
   const addTech = () => {
     const v = techInput.trim()
-    if (v && !selectedTechs.includes(v)) setSelectedTechs((s) => [...s, v])
+    if (v && !selectedTechs.includes(v)) setValue('technologies', [...selectedTechs, v])
     setTechInput('')
   }
   const addTag = () => {
     const v = tagInput.trim()
-    if (v && !selectedTags.includes(v)) setSelectedTags((s) => [...s, v])
+    if (v && !selectedTags.includes(v)) setValue('tags', [...selectedTags, v])
     setTagInput('')
   }
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-4xl overflow-hidden border-border/60 p-0">
-        <div className="flex items-center justify-between border-b border-border/60 bg-card/40 px-5 py-3">
+      <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col gap-0 overflow-hidden border-border/60 p-0">
+        <div className="flex shrink-0 items-center justify-between border-b border-border/60 bg-card/40 px-5 py-3">
           <div>
             <DialogTitle className="text-base font-semibold text-foreground">
               {projectId ? 'Editar projeto' : 'Novo projeto'}
@@ -214,62 +188,103 @@ export function ProjectForm({
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <div className="flex-1">
+            <FormSkeleton />
           </div>
         ) : (
-          <div className="max-h-[calc(92vh-7rem)] overflow-y-auto scrollbar-thin px-5 py-4">
-            <div className="space-y-6">
+          <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin px-5 py-4">
+            <form id="project-editor-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
               {/* Basic */}
               <FormSection title="Informações básicas">
-                <Field label="Nome" required>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do projeto" />
+                <Field label="Nome" required error={errors.name?.message}>
+                  <Input placeholder="Nome do projeto" {...register('name')} />
                 </Field>
-                <Field label="Resumo" required>
-                  <Input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Breve descrição (uma linha)" />
+                <Field label="Resumo" required error={errors.summary?.message}>
+                  <Input placeholder="Breve descrição (uma linha)" {...register('summary')} />
                 </Field>
-                <Field label="Descrição" required full>
-                  <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descrição detalhada do projeto" className="min-h-[80px]" />
+                <Field label="Descrição" required full error={errors.description?.message}>
+                  <Textarea placeholder="Descrição detalhada do projeto" className="min-h-[80px]" {...register('description')} />
                 </Field>
-                <Field label="Categoria" required>
-                  <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                    <SelectContent>
-                      {categories.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <Field label="Categoria" required error={errors.categoryId?.message}>
+                  <Controller
+                    control={control}
+                    name="categoryId"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange} disabled={categories.length === 0}>
+                        <SelectTrigger><SelectValue placeholder={categories.length === 0 ? 'Nenhuma categoria cadastrada' : 'Selecione...'} /></SelectTrigger>
+                        <SelectContent>
+                          {categories.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </Field>
+                {categories.length === 0 && (
+                  <p className="col-span-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-400">
+                    Nenhuma categoria encontrada. Crie ao menos uma categoria (ou execute <code>prisma/seed.sql</code>) antes de criar um projeto.
+                  </p>
+                )}
                 <Field label="Status">
-                  <Select value={status} onValueChange={setStatus}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {STATUS_OPTS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="status"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {STATUS_OPTS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </Field>
                 <Field label="Complexidade">
-                  <Select value={complexity} onValueChange={setComplexity}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {COMPLEXITY_OPTS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="complexity"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {COMPLEXITY_OPTS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </Field>
                 <div className="col-span-2 flex flex-wrap gap-6 pt-1">
-                  <label className="flex items-center gap-2 text-sm">
-                    <Switch checked={isPublic} onCheckedChange={setIsPublic} />
-                    <span className="text-muted-foreground">Público</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <Switch checked={isFeatured} onCheckedChange={setIsFeatured} />
-                    <span className="text-muted-foreground">Destaque</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <Switch checked={isConfidential} onCheckedChange={setIsConfidential} />
-                    <span className="text-muted-foreground">Confidencial</span>
-                  </label>
+                  <Controller
+                    control={control}
+                    name="isPublic"
+                    render={({ field }) => (
+                      <label className="flex items-center gap-2 text-sm">
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <span className="text-muted-foreground">Público</span>
+                      </label>
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="isFeatured"
+                    render={({ field }) => (
+                      <label className="flex items-center gap-2 text-sm">
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <span className="text-muted-foreground">Destaque</span>
+                      </label>
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="isConfidential"
+                    render={({ field }) => (
+                      <label className="flex items-center gap-2 text-sm">
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <span className="text-muted-foreground">Confidencial</span>
+                      </label>
+                    )}
+                  />
                 </div>
                 {isConfidential && (
                   <p className="col-span-2 rounded-md border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-[11px] leading-relaxed text-rose-400 dark:text-rose-300">
@@ -283,35 +298,35 @@ export function ProjectForm({
 
               {/* Links */}
               <FormSection title="Links e mídia">
-                <Field label="GitHub URL">
-                  <Input value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="https://github.com/..." />
+                <Field label="GitHub URL" error={errors.githubUrl?.message}>
+                  <Input placeholder="https://github.com/..." {...register('githubUrl')} />
                 </Field>
-                <Field label="Demo URL">
-                  <Input value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="https://..." />
+                <Field label="Demo URL" error={errors.demoUrl?.message}>
+                  <Input placeholder="https://..." {...register('demoUrl')} />
                 </Field>
                 {catSlug === 'api' && (
-                  <Field label="URL base da API (para testes)">
-                    <Input value={externalUrl} onChange={(e) => setExternalUrl(e.target.value)} placeholder="https://api.exemplo.com" />
+                  <Field label="URL base da API (para testes)" error={errors.externalUrl?.message}>
+                    <Input placeholder="https://api.exemplo.com" {...register('externalUrl')} />
                   </Field>
                 )}
-                <Field label="Imagem de capa (URL)">
-                  <Input value={coverImage} onChange={(e) => setCoverImage(e.target.value)} placeholder="https://.../cover.png" />
+                <Field label="Imagem de capa (URL)" error={errors.coverImage?.message}>
+                  <Input placeholder="https://.../cover.png" {...register('coverImage')} />
                 </Field>
               </FormSection>
 
               {/* Narrative */}
               <FormSection title="Conteúdo narrativo">
                 <Field label="Problema identificado" full>
-                  <Textarea value={problem} onChange={(e) => setProblem(e.target.value)} placeholder="Descreva o problema que o projeto resolve..." className="min-h-[60px]" />
+                  <Textarea placeholder="Descreva o problema que o projeto resolve..." className="min-h-[60px]" {...register('problem')} />
                 </Field>
                 <Field label="Objetivo" full>
-                  <Textarea value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="Qual o objetivo do projeto?" className="min-h-[60px]" />
+                  <Textarea placeholder="Qual o objetivo do projeto?" className="min-h-[60px]" {...register('objective')} />
                 </Field>
                 <Field label="Metodologia" full>
-                  <Textarea value={methodology} onChange={(e) => setMethodology(e.target.value)} placeholder="Como o projeto foi desenvolvido?" className="min-h-[60px]" />
+                  <Textarea placeholder="Como o projeto foi desenvolvido?" className="min-h-[60px]" {...register('methodology')} />
                 </Field>
                 <Field label="Resultados obtidos" full>
-                  <Textarea value={results} onChange={(e) => setResults(e.target.value)} placeholder="Quais os resultados e impactos?" className="min-h-[60px]" />
+                  <Textarea placeholder="Quais os resultados e impactos?" className="min-h-[60px]" {...register('results')} />
                 </Field>
               </FormSection>
 
@@ -325,14 +340,17 @@ export function ProjectForm({
                     </datalist>
                     <Button type="button" variant="outline" onClick={addTech} className="gap-1"><Plus className="h-3.5 w-3.5" /></Button>
                   </div>
-                  <TagList items={selectedTechs} onRemove={(v) => setSelectedTechs((s) => s.filter((x) => x !== v))} />
+                  <TagList items={selectedTechs} onRemove={(v) => setValue('technologies', selectedTechs.filter((x) => x !== v))} />
                 </Field>
                 <Field label="Tags" full>
                   <div className="flex gap-2">
-                    <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Digite e Enter..." />
+                    <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Digite e Enter..." list="tag-list" />
+                    <datalist id="tag-list">
+                      {tags.map((t) => <option key={t.id} value={t.name} />)}
+                    </datalist>
                     <Button type="button" variant="outline" onClick={addTag} className="gap-1"><Plus className="h-3.5 w-3.5" /></Button>
                   </div>
-                  <TagList items={selectedTags} onRemove={(v) => setSelectedTags((s) => s.filter((x) => x !== v))} />
+                  <TagList items={selectedTags} onRemove={(v) => setValue('tags', selectedTags.filter((x) => x !== v))} />
                 </Field>
               </FormSection>
 
@@ -341,7 +359,7 @@ export function ProjectForm({
                 <FormSection title={`Conteúdo específico — ${selectedCategory?.name}`}>
                   <div className="col-span-2">
                     {catSlug === 'excel' && <ExcelEditor projectId={projectId} files={excelFiles} onChange={setExcelFiles} />}
-                    {catSlug === 'powerbi' && <PowerBiEditor projectId={projectId} config={powerbi} onChange={setPowerbi} />}
+                    {(catSlug === 'powerbi' || catSlug === 'power-bi') && <PowerBiEditor projectId={projectId} config={powerbi} onChange={setPowerbi} />}
                     {catSlug === 'api' && <EndpointEditor projectId={projectId} endpoints={endpoints} onChange={setEndpoints} />}
                     {catSlug === 'estudos' && <MaterialEditor projectId={projectId} materials={materials} onChange={setMaterials} />}
                     {(catSlug === 'python' || catSlug === 'sql' || catSlug === 'automacao' || catSlug === 'outros') && (
@@ -356,14 +374,14 @@ export function ProjectForm({
                   Salve o projeto primeiro para adicionar conteúdo específico da categoria (endpoints, planilhas, materiais, etc.).
                 </p>
               )}
-            </div>
+            </form>
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 border-t border-border/60 bg-card/40 px-5 py-3">
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button onClick={save} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-card/95 px-5 py-3">
+          <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="project-editor-form" disabled={isSubmitting || categories.length === 0} className="gap-2">
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {projectId ? 'Salvar alterações' : 'Criar projeto'}
           </Button>
         </div>
@@ -381,13 +399,26 @@ function FormSection({ title, children }: { title: string; children: React.React
   )
 }
 
-function Field({ label, children, required, full }: { label: string; children: React.ReactNode; required?: boolean; full?: boolean }) {
+function Field({
+  label,
+  children,
+  required,
+  full,
+  error,
+}: {
+  label: string
+  children: React.ReactNode
+  required?: boolean
+  full?: boolean
+  error?: string
+}) {
   return (
-    <div className={cn('space-y-1.5', full && 'sm:col-span-2')}>
+    <div className={cn('min-w-0 space-y-1.5', full && 'sm:col-span-2')}>
       <Label className="text-xs font-medium text-muted-foreground">
         {label} {required && <span className="text-destructive">*</span>}
       </Label>
       {children}
+      {error && <p className="text-[11px] text-destructive">{error}</p>}
     </div>
   )
 }
@@ -612,7 +643,10 @@ function MaterialEditor({ projectId, materials, onChange }: { projectId: string;
 // ---------- Excel editor ----------
 function ExcelEditor({ projectId, files, onChange }: { projectId: string; files: ExcelFileView[]; onChange: (f: ExcelFileView[]) => void }) {
   const { toast } = useToast()
+  const invalidatePortfolio = useAppCache((s) => s.invalidatePortfolio)
   const [uploading, setUploading] = useState(false)
+  const [addingExternal, setAddingExternal] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const onUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -620,10 +654,10 @@ function ExcelEditor({ projectId, files, onChange }: { projectId: string; files:
     setUploading(true)
     try {
       const res = await api.upload(file, projectId, file.name.replace(/\.[^.]+$/, ''))
-      await api.excel.create(projectId, { name: res.file.name, fileName: res.file.fileName, sheet: res.file.workbook, rowCount: res.file.rowCount })
-      const r = await fetch(`/api/projects/${projectId}`).then((x) => x.json())
-      onChange(r.project.excelFiles)
-      toast({ title: 'Planilha adicionada' })
+      const created = await api.excel.create(projectId, { name: res.file.name, fileName: res.file.fileName, sheet: res.file.workbook, rowCount: res.file.rowCount })
+      onChange([created.file as ExcelFileView, ...files])
+      invalidatePortfolio()
+      toast({ title: 'Planilha adicionada', description: `${res.file.rowCount} linhas importadas.` })
     } catch (err) {
       toast({ title: 'Erro no upload', description: err instanceof Error ? err.message : undefined, variant: 'destructive' })
     } finally {
@@ -636,38 +670,76 @@ function ExcelEditor({ projectId, files, onChange }: { projectId: string; files:
     const url = window.prompt('URL da planilha externa:')
     if (!url) return
     const name = window.prompt('Nome:') || 'Planilha externa'
-    await api.excel.create(projectId, { name, externalUrl: url })
-    const r = await fetch(`/api/projects/${projectId}`).then((x) => x.json())
-    onChange(r.project.excelFiles)
-    toast({ title: 'Adicionada' })
+    setAddingExternal(true)
+    try {
+      const created = await api.excel.create(projectId, { name, externalUrl: url })
+      onChange([created.file as ExcelFileView, ...files])
+      invalidatePortfolio()
+      toast({ title: 'Planilha externa adicionada' })
+    } catch (err) {
+      toast({ title: 'Erro ao adicionar planilha', description: err instanceof Error ? err.message : undefined, variant: 'destructive' })
+    } finally {
+      setAddingExternal(false)
+    }
   }
 
-  const remove = async (id: string) => {
-    if (!window.confirm('Excluir planilha?')) return
-    await api.excel.delete(projectId, id)
-    onChange(files.filter((f) => f.id !== id))
+  const remove = async (id: string, name: string) => {
+    if (deletingId) return
+    if (!window.confirm(`Excluir a planilha "${name}"?`)) return
+    setDeletingId(id)
+    try {
+      await api.excel.delete(projectId, id)
+      onChange(files.filter((f) => f.id !== id))
+      invalidatePortfolio()
+      toast({ title: 'Planilha removida', description: `"${name}" foi excluída com sucesso.` })
+    } catch (err) {
+      toast({ title: 'Erro ao remover planilha', description: err instanceof Error ? err.message : 'Tente novamente.', variant: 'destructive' })
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
         <label>
-          <input type="file" accept=".xlsx,.xls,.csv,.tsv" onChange={onUpload} className="hidden" />
+          <input type="file" accept=".xlsx,.xls,.csv,.tsv" onChange={onUpload} className="hidden" disabled={uploading} />
           <Button size="sm" variant="outline" className="gap-1 cursor-pointer" disabled={uploading} asChild>
             <span>{uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Enviar XLSX/CSV</span>
           </Button>
         </label>
-        <Button size="sm" variant="ghost" className="gap-1" onClick={addExternal}><Plus className="h-3.5 w-3.5" /> Link externo</Button>
+        <Button size="sm" variant="ghost" className="gap-1" onClick={addExternal} disabled={addingExternal}>
+          {addingExternal ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Link externo
+        </Button>
       </div>
       <div className="space-y-2">
-        {files.map((f) => (
-          <div key={f.id} className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2">
-            <TableIcon className="h-3.5 w-3.5 text-primary" />
-            <span className="truncate text-xs text-foreground">{f.name}</span>
-            <span className="ml-auto text-[10px] text-muted-foreground">{f.rowCount} linhas</span>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(f.id)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
-          </div>
-        ))}
+        {files.map((f) => {
+          const isDeleting = deletingId === f.id
+          return (
+            <div
+              key={f.id}
+              className={`flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2 transition-opacity ${isDeleting ? 'opacity-60' : ''}`}
+              aria-busy={isDeleting}
+            >
+              <TableIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="truncate text-xs text-foreground">{f.name}</span>
+              <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+                {isDeleting ? 'Removendo...' : `${f.rowCount} linhas`}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                disabled={Boolean(deletingId)}
+                onClick={() => remove(f.id, f.name)}
+                aria-label={`Excluir planilha ${f.name}`}
+              >
+                {isDeleting ? <Loader2 className="h-3 w-3 animate-spin text-destructive" /> : <Trash2 className="h-3 w-3 text-destructive" />}
+              </Button>
+            </div>
+          )
+        })}
         {files.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma planilha cadastrada.</p>}
       </div>
     </div>

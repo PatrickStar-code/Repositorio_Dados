@@ -1,17 +1,18 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { memo, useCallback, useState } from 'react'
 import { api } from '@/lib/api-client'
 import { useNav } from '@/store/nav'
-import type { ProjectCard, Category, Technology, Tag } from '@/lib/types'
-import { LoadingState, ErrorState } from '@/components/shared/states'
+import { useAppCache } from '@/store/app-cache'
+import type { ProjectCard } from '@/lib/types'
+import { ErrorState } from '@/components/shared/states'
+import { AdminTableSkeleton } from '@/components/shared/skeletons'
 import { StatusBadge } from '@/components/shared/badges'
 import { formatDate } from '@/lib/constants'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Plus,
@@ -30,86 +31,289 @@ import {
   Lock,
 } from 'lucide-react'
 import { ProjectForm } from './project-form'
+import { AdminDataProvider, useAdminData } from './admin-data-context'
 import { useToast } from '@/hooks/use-toast'
 
+type PendingAction = 'featured' | 'public' | 'confidential' | 'delete'
+type ToggleField = 'isFeatured' | 'isPublic' | 'isConfidential'
+
+const ACTION_BY_FIELD: Record<ToggleField, Exclude<PendingAction, 'delete'>> = {
+  isFeatured: 'featured',
+  isPublic: 'public',
+  isConfidential: 'confidential',
+}
+
 export function AdminPanel({ onLogout }: { onLogout: () => void }) {
-  const { go } = useNav()
+  return (
+    <AdminDataProvider>
+      <AdminPanelContent onLogout={onLogout} />
+    </AdminDataProvider>
+  )
+}
+
+const ProjectTableRow = memo(function ProjectTableRow({
+  project,
+  pendingAction,
+  onOpen,
+  onEdit,
+  onToggleConfidential,
+  onToggleFeatured,
+  onTogglePublic,
+  onDelete,
+}: {
+  project: ProjectCard
+  pendingAction?: PendingAction
+  onOpen: (id: string) => void
+  onEdit: (id: string) => void
+  onToggleConfidential: (p: ProjectCard) => void
+  onToggleFeatured: (p: ProjectCard) => void
+  onTogglePublic: (p: ProjectCard) => void
+  onDelete: (id: string, name: string) => void
+}) {
+  const busy = Boolean(pendingAction)
+
+  return (
+    <tr
+      className={`border-b border-border/40 last:border-0 transition-opacity ${
+        busy ? 'bg-muted/20 opacity-75' : 'hover:bg-muted/20'
+      }`}
+      aria-busy={busy}
+    >
+      <td className="px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpen(project.id)}
+            className="flex items-center gap-2 text-left"
+          >
+            <CategoryIcon name={project.category.icon} className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="font-medium text-foreground hover:text-primary">{project.name}</span>
+            {project.isFeatured && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
+            {project.isConfidential && <Lock className="h-3 w-3 text-rose-400" />}
+            {!project.isPublic && <EyeOff className="h-3 w-3 text-amber-400" />}
+          </button>
+          {pendingAction && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
+              <Loader2 className="h-2.5 w-2.5 animate-spin" />
+              {pendingAction === 'delete' ? 'Excluindo...' : 'Salvando...'}
+            </span>
+          )}
+        </div>
+      </td>
+      <td className="px-4 py-2.5 text-xs text-muted-foreground">{project.category.name}</td>
+      <td className="px-4 py-2.5"><StatusBadge status={project.status} /></td>
+      <td className="px-4 py-2.5 text-xs text-muted-foreground">{formatDate(project.updatedAt)}</td>
+      <td className="px-4 py-2.5">
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            disabled={busy}
+            onClick={() => onToggleConfidential(project)}
+            title={project.isConfidential ? 'Remover confidencial' : 'Marcar confidencial'}
+            aria-label={project.isConfidential ? 'Remover confidencial' : 'Marcar confidencial'}
+          >
+            {pendingAction === 'confidential' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+            ) : (
+              <Lock className={`h-3.5 w-3.5 ${project.isConfidential ? 'text-rose-400' : 'text-muted-foreground'}`} />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            disabled={busy}
+            onClick={() => onToggleFeatured(project)}
+            title={project.isFeatured ? 'Remover destaque' : 'Destacar'}
+            aria-label={project.isFeatured ? 'Remover destaque' : 'Destacar'}
+          >
+            {pendingAction === 'featured' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+            ) : (
+              <Star className={`h-3.5 w-3.5 ${project.isFeatured ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground'}`} />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            disabled={busy}
+            onClick={() => onTogglePublic(project)}
+            title={project.isPublic ? 'Tornar privado' : 'Publicar'}
+            aria-label={project.isPublic ? 'Tornar privado' : 'Publicar'}
+          >
+            {pendingAction === 'public' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+            ) : project.isPublic ? (
+              <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5 text-amber-400" />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            disabled={busy}
+            onClick={() => onOpen(project.id)}
+            title="Visualizar"
+            aria-label="Visualizar"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            disabled={busy}
+            onClick={() => onEdit(project.id)}
+            title="Editar"
+            aria-label="Editar"
+          >
+            <Pencil className="h-3.5 w-3.5 text-primary" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            disabled={busy}
+            onClick={() => onDelete(project.id, project.name)}
+            title="Excluir"
+            aria-label="Excluir"
+          >
+            {pendingAction === 'delete' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-destructive" />
+            ) : (
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+            )}
+          </Button>
+        </div>
+      </td>
+    </tr>
+  )
+})
+
+function AdminPanelContent({ onLogout }: { onLogout: () => void }) {
+  const go = useNav((s) => s.go)
+  const invalidatePortfolio = useAppCache((s) => s.invalidatePortfolio)
   const { toast } = useToast()
   const [tab, setTab] = useState('projects')
-
-  const [projects, setProjects] = useState<ProjectCard[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [technologies, setTechnologies] = useState<Technology[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<{ id: string | null; open: boolean }>({ id: null, open: false })
+  const [pendingByProject, setPendingByProject] = useState<Record<string, PendingAction>>({})
 
-  const refresh = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [p, c, t, tg] = await Promise.all([
-        api.projects(),
-        api.categories(),
-        api.technologies(),
-        api.tags(),
-      ])
-      setProjects(p.projects)
-      setCategories(c.categories)
-      setTechnologies(t.technologies)
-      setTags(tg.tags)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao carregar dados.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const {
+    projects,
+    categories,
+    technologies,
+    tags,
+    loading,
+    error,
+    reload,
+    upsertProject,
+    removeProject,
+    addCategory,
+    removeCategory,
+    addTechnology,
+    addTag,
+  } = useAdminData()
 
-  useEffect(() => {
-    refresh()
+  const setProjectPending = useCallback((id: string, action?: PendingAction) => {
+    setPendingByProject((prev) => {
+      if (!action) {
+        if (!(id in prev)) return prev
+        const next = { ...prev }
+        delete next[id]
+        return next
+      }
+      return { ...prev, [id]: action }
+    })
   }, [])
 
-  const onDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Excluir o projeto "${name}"? Esta ação não pode ser desfeita.`)) return
-    try {
-      await api.deleteProject(id)
-      toast({ title: 'Projeto excluído' })
-      refresh()
-    } catch (e) {
-      toast({ title: 'Erro ao excluir', description: e instanceof Error ? e.message : undefined, variant: 'destructive' })
-    }
-  }
+  const toggleProjectField = useCallback(
+    async (
+      p: ProjectCard,
+      field: ToggleField,
+      enabledTitle: string,
+      disabledTitle: string,
+    ) => {
+      if (pendingByProject[p.id]) return
+      const action = ACTION_BY_FIELD[field]
+      const previous = p
+      const nextValue = !p[field]
+      const optimistic: ProjectCard = { ...p, [field]: nextValue }
 
-  const onToggleFeatured = async (p: ProjectCard) => {
-    try {
-      await api.updateProject(p.id, { isFeatured: !p.isFeatured })
-      toast({ title: !p.isFeatured ? 'Marcado como destaque' : 'Removido dos destaques' })
-      refresh()
-    } catch {
-      toast({ title: 'Erro', variant: 'destructive' })
-    }
-  }
+      setProjectPending(p.id, action)
+      // Optimistic UI: reflect toggle immediately on the affected row only
+      upsertProject(optimistic)
 
-  const onTogglePublic = async (p: ProjectCard) => {
-    try {
-      await api.updateProject(p.id, { isPublic: !p.isPublic })
-      toast({ title: !p.isPublic ? 'Projeto publicado' : 'Projeto tornado privado' })
-      refresh()
-    } catch {
-      toast({ title: 'Erro', variant: 'destructive' })
-    }
-  }
+      try {
+        const r = await api.updateProject(p.id, { [field]: nextValue })
+        upsertProject(r.project)
+        invalidatePortfolio()
+        toast({ title: nextValue ? enabledTitle : disabledTitle })
+      } catch (e) {
+        // Roll back to previous snapshot on failure
+        upsertProject(previous)
+        toast({
+          title: 'Falha ao atualizar projeto',
+          description: e instanceof Error ? e.message : 'Alteração revertida.',
+          variant: 'destructive',
+        })
+      } finally {
+        setProjectPending(p.id, undefined)
+      }
+    },
+    [pendingByProject, setProjectPending, upsertProject, invalidatePortfolio, toast],
+  )
 
-  const onToggleConfidential = async (p: ProjectCard) => {
-    try {
-      await api.updateProject(p.id, { isConfidential: !p.isConfidential })
-      toast({ title: !p.isConfidential ? 'Marcado como confidencial' : 'Removido de confidencial' })
-      refresh()
-    } catch {
-      toast({ title: 'Erro', variant: 'destructive' })
-    }
-  }
+  const onToggleFeatured = useCallback(
+    (p: ProjectCard) => toggleProjectField(p, 'isFeatured', 'Marcado como destaque', 'Removido dos destaques'),
+    [toggleProjectField],
+  )
+
+  const onTogglePublic = useCallback(
+    (p: ProjectCard) => toggleProjectField(p, 'isPublic', 'Projeto publicado', 'Projeto tornado privado'),
+    [toggleProjectField],
+  )
+
+  const onToggleConfidential = useCallback(
+    (p: ProjectCard) => toggleProjectField(p, 'isConfidential', 'Marcado como confidencial', 'Removido de confidencial'),
+    [toggleProjectField],
+  )
+
+  const onDelete = useCallback(
+    async (id: string, name: string) => {
+      if (pendingByProject[id]) return
+      if (!window.confirm(`Excluir o projeto "${name}"? Esta ação não pode ser desfeita.`)) return
+      setProjectPending(id, 'delete')
+      try {
+        await api.deleteProject(id)
+        removeProject(id)
+        invalidatePortfolio()
+        toast({ title: 'Projeto excluído' })
+      } catch (e) {
+        toast({
+          title: 'Erro ao excluir projeto',
+          description: e instanceof Error ? e.message : undefined,
+          variant: 'destructive',
+        })
+      } finally {
+        setProjectPending(id, undefined)
+      }
+    },
+    [pendingByProject, setProjectPending, removeProject, invalidatePortfolio, toast],
+  )
+
+  const onOpenProject = useCallback((id: string) => go({ name: 'project', id }), [go])
+  const onEditProject = useCallback((id: string) => setEditing({ id, open: true }), [])
 
   const onLogoutClick = async () => {
     await api.logout()
@@ -117,8 +321,8 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
     go({ name: 'dashboard' })
   }
 
-  if (loading) return <LoadingState message="Carregando painel..." />
-  if (error) return <ErrorState message={error} onRetry={refresh} />
+  if (loading) return <AdminTableSkeleton />
+  if (error) return <ErrorState message={error} onRetry={reload} />
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
@@ -171,45 +375,19 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {projects.map((p) => {
-                    return (
-                      <tr key={p.id} className="border-b border-border/40 last:border-0 hover:bg-muted/20">
-                        <td className="px-4 py-2.5">
-                          <button onClick={() => go({ name: 'project', id: p.id })} className="flex items-center gap-2 text-left">
-                            <CategoryIcon name={p.category.icon} className="h-4 w-4 shrink-0 text-muted-foreground" />
-                            <span className="font-medium text-foreground hover:text-primary">{p.name}</span>
-                            {p.isFeatured && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
-                            {p.isConfidential && <Lock className="h-3 w-3 text-rose-400" />}
-                          </button>
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-muted-foreground">{p.category.name}</td>
-                        <td className="px-4 py-2.5"><StatusBadge status={p.status} /></td>
-                        <td className="px-4 py-2.5 text-xs text-muted-foreground">{formatDate(p.updatedAt)}</td>
-                        <td className="px-4 py-2.5">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onToggleConfidential(p)} title={p.isConfidential ? 'Remover confidencial' : 'Marcar confidencial'}>
-                              <Lock className={`h-3.5 w-3.5 ${p.isConfidential ? 'text-rose-400' : 'text-muted-foreground'}`} />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onToggleFeatured(p)} title={p.isFeatured ? 'Remover destaque' : 'Destacar'}>
-                              <Star className={`h-3.5 w-3.5 ${p.isFeatured ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground'}`} />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onTogglePublic(p)} title={p.isPublic ? 'Tornar privado' : 'Publicar'}>
-                              {p.isPublic ? <Eye className="h-3.5 w-3.5 text-muted-foreground" /> : <EyeOff className="h-3.5 w-3.5 text-amber-400" />}
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => go({ name: 'project', id: p.id })} title="Visualizar">
-                              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditing({ id: p.id, open: true })} title="Editar">
-                              <Pencil className="h-3.5 w-3.5 text-primary" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(p.id, p.name)} title="Excluir">
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                  {projects.map((p) => (
+                    <ProjectTableRow
+                      key={p.id}
+                      project={p}
+                      pendingAction={pendingByProject[p.id]}
+                      onOpen={onOpenProject}
+                      onEdit={onEditProject}
+                      onToggleConfidential={onToggleConfidential}
+                      onToggleFeatured={onToggleFeatured}
+                      onTogglePublic={onTogglePublic}
+                      onDelete={onDelete}
+                    />
+                  ))}
                   {projects.length === 0 && (
                     <tr>
                       <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">
@@ -229,12 +407,14 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             title="Categorias"
             items={categories.map((c) => ({ id: c.id, name: c.name, sub: `${c.projectCount ?? 0} projetos`, iconName: c.icon }))}
             onAdd={async (name) => {
-              await fetch('/api/categories', { method: 'POST', body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' } })
-              refresh()
+              const r = await api.createCategory({ name })
+              addCategory(r.category)
+              invalidatePortfolio()
             }}
             onDelete={async (id) => {
-              await fetch(`/api/categories/${id}`, { method: 'DELETE' })
-              refresh()
+              await api.deleteCategory(id)
+              removeCategory(id)
+              invalidatePortfolio()
             }}
           />
         </TabsContent>
@@ -245,8 +425,9 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             title="Tecnologias"
             items={technologies.map((t) => ({ id: t.id, name: t.name, sub: `${t.projectCount ?? 0} projetos`, color: t.color }))}
             onAdd={async (name) => {
-              await fetch('/api/technologies', { method: 'POST', body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' } })
-              refresh()
+              const r = await api.createTechnology({ name })
+              addTechnology(r.technology)
+              invalidatePortfolio()
             }}
           />
         </TabsContent>
@@ -257,8 +438,9 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
             title="Tags"
             items={tags.map((t) => ({ id: t.id, name: t.name, sub: `${t.projectCount ?? 0} projetos` }))}
             onAdd={async (name) => {
-              await fetch('/api/tags', { method: 'POST', body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' } })
-              refresh()
+              const r = await api.createTag({ name })
+              addTag(r.tag)
+              invalidatePortfolio()
             }}
           />
         </TabsContent>
@@ -268,12 +450,15 @@ export function AdminPanel({ onLogout }: { onLogout: () => void }) {
       {editing.open && (
         <ProjectForm
           projectId={editing.id}
-          categories={categories}
-          technologies={technologies}
-          onClose={() => setEditing({ id: null, open: false })}
-          onSaved={() => {
+          onClose={() => {
+            // Sub-resources (planilhas, endpoints...) are saved independently inside the modal
+            invalidatePortfolio()
             setEditing({ id: null, open: false })
-            refresh()
+          }}
+          onSaved={(savedProject) => {
+            upsertProject(savedProject)
+            invalidatePortfolio()
+            setEditing({ id: null, open: false })
           }}
         />
       )}
@@ -294,11 +479,12 @@ function SimpleManager({
 }) {
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const { toast } = useToast()
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
+    if (!name.trim() || adding) return
     setAdding(true)
     try {
       await onAdd(name.trim())
@@ -312,12 +498,16 @@ function SimpleManager({
   }
 
   const remove = async (id: string, n: string) => {
+    if (deletingId) return
     if (!window.confirm(`Excluir "${n}"?`)) return
+    setDeletingId(id)
     try {
       await onDelete?.(id)
       toast({ title: 'Removido' })
     } catch (err) {
       toast({ title: 'Erro', description: err instanceof Error ? err.message : undefined, variant: 'destructive' })
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -335,6 +525,7 @@ function SimpleManager({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
+          const deleting = deletingId === item.id
           return (
             <Card key={item.id} className="flex items-center justify-between border-border/60 bg-card/40 p-3 glass-card">
               <div className="flex min-w-0 items-center gap-2">
@@ -349,8 +540,19 @@ function SimpleManager({
                 </div>
               </div>
               {onDelete && (
-                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => remove(item.id, item.name)}>
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={deleting}
+                  className="h-7 w-7 shrink-0"
+                  onClick={() => remove(item.id, item.name)}
+                >
+                  {deleting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-destructive" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                  )}
                 </Button>
               )}
             </Card>
