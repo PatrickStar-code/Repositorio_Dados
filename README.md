@@ -77,6 +77,7 @@ a aliases `@/` via `tests/register-alias.mjs`:
   dependências encadeadas e proteção contra ciclos).
 - `tests/project-filters.test.ts`: normalização de filtros locais e headers HTTP de cache.
 - `tests/github.test.ts`: validação de URLs do GitHub, filtro de arquivos listáveis, parsing de notebooks `.ipynb` e extração de URL/iframe do Power BI.
+- `tests/schemas.test.ts`: validação Zod dos formulários de projeto, Power BI e login administrativo.
 - `tests/visibility.test.ts`: regra de acesso público vs. confidencial.
 - `tests/admin-state.test.ts`: normalização de nomes/slugs e atualização
   incremental do estado administrativo.
