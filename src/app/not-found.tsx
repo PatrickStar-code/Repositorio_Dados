@@ -1,10 +1,10 @@
-import Link from 'next/link'
-import { Compass, ArrowLeft, Radio } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { StarfishMascot } from '@/components/shared/starfish-mascot'
+import Link from "next/link";
+import { Compass, ArrowLeft, Radio } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StarfishMascot } from "@/components/shared/starfish-mascot";
 
-function PixelFish({ className = '' }: { className?: string }) {
+function PixelFish({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 16 10"
@@ -28,10 +28,10 @@ function PixelFish({ className = '' }: { className?: string }) {
       <rect x="11" y="3" width="2" height="2" fill="#FFFFFF" />
       <rect x="12" y="4" width="1" height="1" fill="#072033" />
     </svg>
-  )
+  );
 }
 
-function PixelAnchor({ className = '' }: { className?: string }) {
+function PixelAnchor({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 13 14"
@@ -51,7 +51,7 @@ function PixelAnchor({ className = '' }: { className?: string }) {
       <rect x="9" y="11" width="2" height="1" fill="currentColor" />
       <rect x="4" y="12" width="5" height="2" fill="currentColor" />
     </svg>
-  )
+  );
 }
 
 export default function NotFound() {
@@ -59,18 +59,14 @@ export default function NotFound() {
     <main className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <Card className="relative w-full max-w-2xl overflow-hidden border-border/60 bg-card/75 p-6 shadow-xl sm:p-10 glass-card">
         {/* Subtle grid & pixel fish accents */}
-        <div className="pointer-events-none absolute inset-0 bg-grid opacity-25" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 bg-grid opacity-25"
+          aria-hidden="true"
+        />
         <PixelFish className="pointer-events-none absolute right-6 top-6 h-5 w-8 opacity-70 bob" />
         <PixelFish className="pointer-events-none absolute left-8 bottom-24 hidden h-4 w-6 -scale-x-100 opacity-50 sm:block" />
 
         <div className="relative flex flex-col items-center text-center">
-          {/* Depth badge */}
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 font-mono text-xs font-semibold tracking-wider text-primary">
-            <span className="pulse-ring h-2 w-2 rounded-full bg-primary" />
-            <Radio className="h-3.5 w-3.5" />
-            SONAR · PROFUNDIDADE -404M
-          </div>
-
           {/* 8-bit 404 + Starfish mascot */}
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
             <h1
@@ -91,7 +87,8 @@ export default function NotFound() {
             Você alcançou a fossa abissal
           </h2>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            A página ou recurso que você tentou acessar não existe ou foi movido para águas mais rasas.
+            A página ou recurso que você tentou acessar não existe ou foi movido
+            para águas mais rasas.
           </p>
 
           {/* 8-bit ocean-shell log */}
@@ -112,10 +109,12 @@ export default function NotFound() {
                 ✖ ERRO 404: sinal perdido no fundo do oceano
               </div>
               <div className="mt-1">
-                <span className="prompt">$</span> navegacao --retornar-superficie
+                <span className="prompt">$</span> navegacao
+                --retornar-superficie
               </div>
               <div className="ok">
-                ▸ Rota segura encontrada: / <span className="blink-cursor ml-1" />
+                ▸ Rota segura encontrada: /{" "}
+                <span className="blink-cursor ml-1" />
               </div>
             </div>
           </div>
@@ -156,5 +155,5 @@ export default function NotFound() {
         </div>
       </Card>
     </main>
-  )
+  );
 }
